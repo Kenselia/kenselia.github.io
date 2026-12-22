@@ -555,6 +555,13 @@
       text-decoration: underline;
     }
 
+    .footer-link-product {
+      padding-left: 18px;
+      border-left: 1px solid var(--border);
+      color: var(--primary);
+      font-weight: 500;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1031,6 +1038,7 @@
         <a href="https://github.com/skidka2021-commits/KenseliaFile/issues" target="_blank" rel="noopener noreferrer" data-i18n="footer_support">Support / Issues</a>
         <button type="button" class="footer-link-btn" data-modal="privacy" data-i18n="footer_privacy">Privacy Policy</button>
         <button type="button" class="footer-link-btn" data-modal="terms" data-i18n="footer_terms">Terms of Use</button>
+        <a href="/kenseliatabs/" class="footer-link-product">KenseliaTabs</a>
       </div>
     </div>
   </footer>
@@ -1336,6 +1344,5 @@
     document.getElementById("year").textContent = new Date().getFullYear();
     applyLanguage(currentLang);
   </script>
-  <p style="text-align:center;margin:16px 0;font-size:14px;">Also by Kenselia: <a href="/kenseliatabs/">KenseliaTabs — Tab Workspaces</a></p>
 </body>
 </html>

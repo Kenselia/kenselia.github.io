@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>a7f3c8d2-4e1b-4c9a-8f2d-1e3b5a7c9d0f</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Kenselia</ProviderName>
+  <DefaultLocale>uk-UA</DefaultLocale>
+  <DisplayName DefaultValue="Kenselia Electro"/>
+  <Description DefaultValue="Редактор однолінійних електричних схем за стандартом IEC з експортом специфікацій та схем у Excel."/>
+  <IconUrl DefaultValue="https://kenselia.github.io/electro/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://kenselia.github.io/electro/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://kenselia.github.io/electro/index.html"/>
+  <AppDomains>
+    <AppDomain>https://kenselia.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://kenselia.github.io/electro/index.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="Kenselia.GetStarted.Title"/>
+            <Description resid="Kenselia.GetStarted.Description"/>
+            <LearnMoreUrl resid="Kenselia.Taskpane.Url"/>
+          </GetStarted>
+          <FunctionFile resid="Kenselia.Taskpane.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Kenselia.Electro.Group">
+                <Label resid="Kenselia.GroupLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Kenselia.Icon16"/>
+                  <bt:Image size="32" resid="Kenselia.Icon32"/>
+                  <bt:Image size="80" resid="Kenselia.Icon80"/>
+                </Icon>
+                <Control xsi:type="Button" id="Kenselia.OpenTaskpaneBtn">
+                  <Label resid="Kenselia.ButtonLabel"/>
+                  <Supertip>
+                    <Title resid="Kenselia.ButtonLabel"/>
+                    <Description resid="Kenselia.ButtonDescription"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Kenselia.Icon16"/>
+                    <bt:Image size="32" resid="Kenselia.Icon32"/>
+                    <bt:Image size="80" resid="Kenselia.Icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Kenselia.Electro.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Kenselia.Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Kenselia.Icon16" DefaultValue="https://kenselia.github.io/electro/assets/icon-16.png"/>
+        <bt:Image id="Kenselia.Icon32" DefaultValue="https://kenselia.github.io/electro/assets/icon-32.png"/>
+        <bt:Image id="Kenselia.Icon64" DefaultValue="https://kenselia.github.io/electro/assets/icon-64.png"/>
+        <bt:Image id="Kenselia.Icon80" DefaultValue="https://kenselia.github.io/electro/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Kenselia.Taskpane.Url" DefaultValue="https://kenselia.github.io/electro/index.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Kenselia.GroupLabel" DefaultValue="Kenselia Electro"/>
+        <bt:String id="Kenselia.ButtonLabel" DefaultValue="Схема щита"/>
+        <bt:String id="Kenselia.GetStarted.Title" DefaultValue="Kenselia Electro"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Kenselia.GetStarted.Description" DefaultValue="Натисніть «Схема щита» на вкладці Основне, щоб створити однолінійну схему IEC та експортувати її в Excel."/>
+        <bt:String id="Kenselia.ButtonDescription" DefaultValue="Відкрити панель редактора однолінійних електричних схем Kenselia Electro."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

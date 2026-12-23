@@ -113,55 +113,95 @@
 </head>
 <body class="flex flex-col h-screen">
 
+  <!-- NARROW EXCEL TASKPANE LAUNCH VIEW -->
+  <section id="taskpaneView" class="hidden flex-1 flex flex-col items-center justify-center p-5 bg-slate-50 overflow-y-auto">
+    <div class="w-full max-w-xs bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex flex-col items-center text-center space-y-4">
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-11 h-11 rounded-xl bg-teal-600 flex items-center justify-center shadow-sm">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-white" fill="currentColor">
+            <path d="M13.4 2.5L6.2 12.8h5.1l-1.5 8.7 8-11.2h-5.1l0.7-7.8z"/>
+          </svg>
+        </div>
+        <h1 class="font-semibold text-base text-slate-900 tracking-tight">Kenselia Electro</h1>
+        <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          Excel підключено
+        </span>
+      </div>
+
+      <button id="btnOpenFullscreen" class="w-full py-3 px-4 text-sm font-semibold bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+        </svg>
+        <span>Відкрити на весь екран</span>
+      </button>
+
+      <div id="taskpaneStatus" class="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-1.5 w-full">
+        Елементів у схемі: 0
+      </div>
+
+      <div class="w-full space-y-2 pt-1 border-t border-slate-100">
+        <button id="btnTaskpaneTable" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition">
+          Вставити таблицю в Excel
+        </button>
+        <button id="btnTaskpaneImage" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition">
+          Вставити схему на лист
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FULL 3-COLUMN EDITOR SHELL (Standalone Browser & ?mode=dialog) -->
+  <div id="editorShell" class="flex flex-col flex-1 min-h-0">
+
   <!-- TOP BAR -->
   <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-20">
-    <div class="flex items-center gap-2.5 min-w-0">
+    <div class="flex items-center gap-2 min-w-0 shrink-0">
       <div class="w-7 h-7 rounded-lg bg-teal-600 flex items-center justify-center shrink-0 shadow-sm">
         <svg viewBox="0 0 24 24" class="w-4 h-4 text-white" fill="currentColor">
           <path d="M13.4 2.5L6.2 12.8h5.1l-1.5 8.7 8-11.2h-5.1l0.7-7.8z"/>
         </svg>
       </div>
       <div class="flex items-center gap-2 min-w-0">
-        <span class="font-semibold text-sm text-slate-900 tracking-tight truncate">Kenselia Electro</span>
-        <span id="hostBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+        <span class="font-semibold text-sm text-slate-900 tracking-tight whitespace-nowrap">Kenselia Electro</span>
+        <span id="hostBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0 whitespace-nowrap">
           Автономний режим
         </span>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+    <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-thin justify-end min-w-0">
       <!-- Zoom -->
-      <div class="flex items-center bg-slate-100 rounded-md border border-slate-200 p-0.5">
-        <button id="btnZoomOut" title="Зменшити" class="px-2 py-1 text-xs font-medium text-slate-700 hover:bg-white rounded transition">−</button>
-        <span id="zoomLabel" class="px-2 text-xs font-mono text-slate-700 min-w-[46px] text-center">100%</span>
-        <button id="btnZoomIn" title="Збільшити" class="px-2 py-1 text-xs font-medium text-slate-700 hover:bg-white rounded transition">+</button>
+      <div class="flex items-center bg-slate-100 rounded-md border border-slate-200 p-0.5 shrink-0">
+        <button id="btnZoomOut" title="Зменшити" class="px-1.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-white rounded transition">−</button>
+        <span id="zoomLabel" class="px-1.5 text-xs font-mono text-slate-700 min-w-[42px] text-center">100%</span>
+        <button id="btnZoomIn" title="Збільшити" class="px-1.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-white rounded transition">+</button>
       </div>
 
-      <button id="btnUndo" title="Скасувати (Ctrl+Z)" class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition">
-        Скасувати
+      <button id="btnUndo" title="Скасувати (Ctrl+Z)" class="px-2 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
+        Назад
       </button>
-      <button id="btnPreset" title="Завантажити типову схему ТП-1" class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition">
+      <button id="btnPreset" title="Завантажити типову схему ТП-1" class="px-2 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
         Шаблон ТП-1
       </button>
-      <button id="btnClear" title="Очистити полотно" class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md transition">
+      <button id="btnClear" title="Очистити полотно" class="px-2 py-1 text-xs font-medium bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
         Очистити
       </button>
 
-      <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+      <div class="h-5 w-px bg-slate-200 mx-0.5 shrink-0"></div>
 
-      <button id="btnToExcel" class="px-2.5 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-md shadow-sm transition">
+      <button id="btnToExcel" class="px-2.5 py-1 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-md shadow-sm transition whitespace-nowrap shrink-0">
         В Excel
       </button>
-      <button id="btnInsertImage" class="px-2.5 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 text-white rounded-md shadow-sm transition">
-        Вставити схему на лист Excel
+      <button id="btnInsertImage" class="px-2.5 py-1 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 text-white rounded-md shadow-sm transition whitespace-nowrap shrink-0">
+        Вставити на лист
       </button>
 
-      <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+      <div class="h-5 w-px bg-slate-200 mx-0.5 shrink-0"></div>
 
-      <button id="btnExportSvg" class="px-2.5 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white rounded-md transition">
+      <button id="btnExportSvg" class="px-2 py-1 text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white rounded-md transition whitespace-nowrap shrink-0">
         Export SVG
       </button>
-      <button id="btnExportPng" class="px-2.5 py-1.5 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-md transition">
+      <button id="btnExportPng" class="px-2 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-md transition whitespace-nowrap shrink-0">
         Export PNG
       </button>
     </div>
@@ -266,6 +306,7 @@
       </div>
     </aside>
   </div>
+  </div><!-- /#editorShell -->
 
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
@@ -517,6 +558,11 @@
 
       const CATALOG_MAP = Object.fromEntries(CATALOG.map(c => [c.type, c]));
 
+      const STORAGE_KEY = "kenselia_electro_diagram_v1";
+      const DIALOG_URL = "https://kenselia.github.io/electro/index.html?mode=dialog";
+      const TABLE_HEADERS = ["№", "Код / ID", "Найменування", "Номінал", "Полюси / Клас", "Кабель / Примітка"];
+      const isDialogMode = new URLSearchParams(window.location.search).get("mode") === "dialog";
+
       // State
       let state = {
         nodes: [],
@@ -532,8 +578,14 @@
       let activeCategory = "Усі";
       let searchQuery = "";
       let isExcelHost = false;
+      let isTaskpaneMode = false;
+      let hasInitialized = false;
+      let activeDialog = null;
 
       // DOM refs
+      const editorShell = document.getElementById("editorShell");
+      const taskpaneView = document.getElementById("taskpaneView");
+      const taskpaneStatus = document.getElementById("taskpaneStatus");
       const svgEl = document.getElementById("diagramSvg");
       const viewportEl = document.getElementById("viewport");
       const wiresLayer = document.getElementById("wiresLayer");
@@ -562,6 +614,34 @@
         toastEl.classList.remove("opacity-0");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => toastEl.classList.add("opacity-0"), 2600);
+      }
+
+      function saveDiagramToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            nodes: state.nodes,
+            wires: state.wires,
+            nextSeq: state.nextSeq
+          }));
+        } catch {}
+      }
+
+      function loadDiagramFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (data && Array.isArray(data.nodes) && Array.isArray(data.wires)) {
+            return data;
+          }
+        } catch {}
+        return null;
+      }
+
+      function refreshTaskpaneStatus() {
+        const saved = loadDiagramFromStorage();
+        const count = saved ? saved.nodes.length : state.nodes.length;
+        taskpaneStatus.textContent = `Елементів у схемі: ${count}`;
       }
 
       function cloneStateSnapshot() {
@@ -633,9 +713,29 @@
       function fitView() {
         const rect = svgEl.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        state.zoom = Math.min(1, Math.max(0.75, (rect.height - 40) / 640));
-        state.panX = Math.round(rect.width / 2 - 420 * state.zoom);
-        state.panY = 20;
+        if (!state.nodes.length) {
+          state.zoom = 1;
+          state.panX = Math.round(rect.width / 2 - 420);
+          state.panY = Math.round(rect.height / 2 - 320);
+          applyViewport();
+          return;
+        }
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const n of state.nodes) {
+          const spec = CATALOG_MAP[n.type] || { w: 96, h: 72 };
+          minX = Math.min(minX, n.x - spec.w / 2 - 24);
+          minY = Math.min(minY, n.y - spec.h / 2 - 24);
+          maxX = Math.max(maxX, n.x + spec.w / 2 + 100);
+          maxY = Math.max(maxY, n.y + spec.h / 2 + 24);
+        }
+        const diagramW = Math.max(200, maxX - minX);
+        const diagramH = Math.max(200, maxY - minY);
+        const fitZoom = Math.min((rect.width - 48) / diagramW, (rect.height - 48) / diagramH);
+        state.zoom = Math.min(1.15, Math.max(0.4, fitZoom));
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        state.panX = Math.round(rect.width / 2 - cx * state.zoom);
+        state.panY = Math.round(rect.height / 2 - cy * state.zoom);
         applyViewport();
       }
 
@@ -675,6 +775,7 @@
         renderWires();
         renderNodes();
         renderInspector();
+        if (hasInitialized) saveDiagramToStorage();
       }
 
       function renderWires() {
@@ -819,6 +920,7 @@
           if (!node) return;
           node[key] = el.value;
           renderNodes();
+          saveDiagramToStorage();
         });
       });
 
@@ -1297,11 +1399,8 @@
         }
       });
 
-      // Excel: Spec Table
-      document.getElementById("btnToExcel").addEventListener("click", async () => {
-        if (!state.nodes.length) return showToast("Схема порожня");
-        const headers = ["№", "Код / ID", "Найменування", "Номінал", "Полюси / Клас", "Кабель / Примітка"];
-        const rows = state.nodes.map((n, i) => [
+      function buildSpecRows(nodes) {
+        return nodes.map((n, i) => [
           i + 1,
           n.code || "",
           n.label || "",
@@ -1309,33 +1408,80 @@
           n.poles || "",
           n.note || ""
         ]);
+      }
+
+      async function writeExcelTable(rows) {
+        if (!window.Excel) {
+          showToast("Excel API недоступний");
+          return;
+        }
+        try {
+          await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            const data = [TABLE_HEADERS, ...rows];
+            const range = sheet.getRangeByIndexes(0, 0, data.length, TABLE_HEADERS.length);
+            range.values = data;
+
+            const headerRange = sheet.getRangeByIndexes(0, 0, 1, TABLE_HEADERS.length);
+            headerRange.format.fill.color = "#0D9488";
+            headerRange.format.font.color = "#FFFFFF";
+            headerRange.format.font.bold = true;
+
+            range.format.borders.getItem("InsideHorizontal").style = "Continuous";
+            range.format.borders.getItem("InsideVertical").style = "Continuous";
+            range.format.borders.getItem("EdgeBottom").style = "Continuous";
+            range.format.borders.getItem("EdgeTop").style = "Continuous";
+            range.format.autofitColumns();
+            await context.sync();
+          });
+          showToast("Специфікацію записано на лист Excel");
+        } catch (err) {
+          showToast("Помилка Excel: " + (err.message || err));
+        }
+      }
+
+      async function insertExcelPng(base64) {
+        if (!window.Excel) {
+          showToast("Excel API недоступний");
+          return;
+        }
+        try {
+          await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            const imgShape = sheet.shapes.addImage(base64);
+            imgShape.name = "KenseliaElectroDiagram";
+            imgShape.left = 360;
+            imgShape.top = 15;
+            await context.sync();
+          });
+          showToast("Схему (2x PNG) вставлено на лист Excel");
+        } catch (err) {
+          showToast("Помилка вставки схеми: " + (err.message || err));
+        }
+      }
+
+      function sendToParentDialog(payload) {
+        if (window.Office && Office.context && Office.context.ui && typeof Office.context.ui.messageParent === "function") {
+          Office.context.ui.messageParent(JSON.stringify(payload));
+          return true;
+        }
+        return false;
+      }
+
+      // Excel: Spec Table
+      document.getElementById("btnToExcel").addEventListener("click", async () => {
+        if (!state.nodes.length) return showToast("Схема порожня");
+        const rows = buildSpecRows(state.nodes);
+
+        if (isDialogMode && sendToParentDialog({ action: "writeTable", rows })) {
+          showToast("Таблицю надіслано в Excel");
+          return;
+        }
 
         if (isExcelHost && window.Excel) {
-          try {
-            await Excel.run(async (context) => {
-              const sheet = context.workbook.worksheets.getActiveWorksheet();
-              const data = [headers, ...rows];
-              const range = sheet.getRangeByIndexes(0, 0, data.length, headers.length);
-              range.values = data;
-
-              const headerRange = sheet.getRangeByIndexes(0, 0, 1, headers.length);
-              headerRange.format.fill.color = "#0D9488";
-              headerRange.format.font.color = "#FFFFFF";
-              headerRange.format.font.bold = true;
-
-              range.format.borders.getItem("InsideHorizontal").style = "Continuous";
-              range.format.borders.getItem("InsideVertical").style = "Continuous";
-              range.format.borders.getItem("EdgeBottom").style = "Continuous";
-              range.format.borders.getItem("EdgeTop").style = "Continuous";
-              range.format.autofitColumns();
-              await context.sync();
-            });
-            showToast("Специфікацію записано на лист Excel");
-          } catch (err) {
-            showToast("Помилка Excel: " + err.message);
-          }
+          await writeExcelTable(rows);
         } else {
-          const tsv = [headers, ...rows].map(r => r.join("\t")).join("\n");
+          const tsv = [TABLE_HEADERS, ...rows].map(r => r.join("\t")).join("\n");
           try {
             await navigator.clipboard.writeText(tsv);
             showToast("Таблицю (TSV) скопійовано в буфер обміну");
@@ -1349,16 +1495,14 @@
       document.getElementById("btnInsertImage").addEventListener("click", async () => {
         try {
           const { dataUrl, base64 } = await renderPngBase64(2);
+
+          if (isDialogMode && sendToParentDialog({ action: "insertPng", base64 })) {
+            showToast("Схему надіслано в Excel");
+            return;
+          }
+
           if (isExcelHost && window.Excel) {
-            await Excel.run(async (context) => {
-              const sheet = context.workbook.worksheets.getActiveWorksheet();
-              const imgShape = sheet.shapes.addImage(base64);
-              imgShape.name = "KenseliaElectroDiagram";
-              imgShape.left = 360;
-              imgShape.top = 15;
-              await context.sync();
-            });
-            showToast("Схему (2x PNG) вставлено на лист Excel");
+            await insertExcelPng(base64);
           } else {
             downloadFile(dataUrl, "kenselia-electro-sheet-2x.png");
             showToast("Поза Excel: PNG завантажено");
@@ -1368,18 +1512,119 @@
         }
       });
 
+      // Taskpane mode: narrow Excel sidebar launch view
+      function enterTaskpaneMode() {
+        isTaskpaneMode = true;
+        editorShell.classList.add("hidden");
+        taskpaneView.classList.remove("hidden");
+        refreshTaskpaneStatus();
+      }
+
+      document.getElementById("btnOpenFullscreen").addEventListener("click", () => {
+        if (!window.Office || !Office.context || !Office.context.ui) {
+          showToast("Office Dialog API недоступний");
+          return;
+        }
+        Office.context.ui.displayDialogAsync(
+          DIALOG_URL,
+          { height: 90, width: 90, displayInIframe: true },
+          (asyncResult) => {
+            if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+              showToast("Помилка відкриття вікна: " + asyncResult.error.message);
+              return;
+            }
+            activeDialog = asyncResult.value;
+            activeDialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
+              let msg;
+              try {
+                msg = JSON.parse(arg.message);
+              } catch {
+                return;
+              }
+              if (msg.action === "writeTable" && Array.isArray(msg.rows)) {
+                await writeExcelTable(msg.rows);
+              } else if (msg.action === "insertPng" && msg.base64) {
+                await insertExcelPng(msg.base64);
+              }
+              refreshTaskpaneStatus();
+            });
+            activeDialog.addEventHandler(Office.EventType.DialogEventReceived, () => {
+              activeDialog = null;
+              refreshTaskpaneStatus();
+            });
+          }
+        );
+      });
+
+      document.getElementById("btnTaskpaneTable").addEventListener("click", async () => {
+        const saved = loadDiagramFromStorage();
+        const nodes = saved ? saved.nodes : state.nodes;
+        if (!nodes.length) return showToast("Схема порожня");
+        await writeExcelTable(buildSpecRows(nodes));
+      });
+
+      document.getElementById("btnTaskpaneImage").addEventListener("click", async () => {
+        const saved = loadDiagramFromStorage();
+        if (saved) {
+          state.nodes = saved.nodes;
+          state.wires = saved.wires;
+          state.nextSeq = saved.nextSeq || state.nextSeq;
+          renderWires();
+          renderNodes();
+        }
+        if (!state.nodes.length) return showToast("Схема порожня");
+        try {
+          const { base64 } = await renderPngBase64(2);
+          await insertExcelPng(base64);
+        } catch (err) {
+          showToast("Помилка вставки схеми: " + (err.message || err));
+        }
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) {
+          refreshTaskpaneStatus();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!isTaskpaneMode) {
+          fitView();
+        }
+      });
+
       // Office.js initialization with graceful fallback
       function initApp() {
         renderCategories();
         renderPalette();
-        loadPresetTP1(false);
+
+        if (isDialogMode) {
+          document.getElementById("btnPreset").classList.add("hidden");
+        }
+
+        const saved = loadDiagramFromStorage();
+        hasInitialized = true;
+        if (saved) {
+          state.nodes = saved.nodes;
+          state.wires = saved.wires;
+          state.nextSeq = saved.nextSeq || state.nextSeq;
+          renderAll();
+        } else {
+          loadPresetTP1(false);
+        }
+
+        requestAnimationFrame(() => fitView());
 
         if (window.Office && typeof Office.onReady === "function") {
           Office.onReady((info) => {
             if (info && info.host === Office.HostType.Excel) {
               isExcelHost = true;
-              hostBadge.textContent = "Excel підключено";
-              hostBadge.className = "text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shrink-0";
+              if (isDialogMode) {
+                hostBadge.textContent = "Excel Діалог";
+                hostBadge.className = "text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shrink-0 whitespace-nowrap";
+              } else {
+                enterTaskpaneMode();
+              }
             }
           }).catch(() => {});
         }

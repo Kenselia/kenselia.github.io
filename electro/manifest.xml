@@ -25,7 +25,7 @@
   </Hosts>
 
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://kenselia.github.io/priceguard/index.html?v=1"/>
+    <SourceLocation DefaultValue="https://kenselia.github.io/electro/index.html?v=1"/>
   </DefaultSettings>
 
   <Permissions>ReadWriteDocument</Permissions>
@@ -79,7 +79,7 @@
         <bt:Image id="Icon.80" DefaultValue="https://kenselia.github.io/electro/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://kenselia.github.io/priceguard/index.html?v=1"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://kenselia.github.io/electro/index.html?v=1"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://kenselia.github.io/"/>
       </bt:Urls>
       <bt:ShortStrings>

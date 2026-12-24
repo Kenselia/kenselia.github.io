@@ -12,7 +12,7 @@
   <Description DefaultValue="Редактор однолінійних електричних схем за стандартом IEC з експортом специфікацій та схем у Excel."/>
   <IconUrl DefaultValue="https://kenselia.github.io/electro/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://kenselia.github.io/electro/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://kenselia.github.io/electro/index.html"/>
+  <SupportUrl DefaultValue="https://kenselia.github.io/electro/index.html?v=3"/>
   <AppDomains>
     <AppDomain>https://kenselia.github.io</AppDomain>
   </AppDomains>
@@ -20,7 +20,7 @@
     <Host Name="Workbook"/>
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://kenselia.github.io/electro/index.html"/>
+    <SourceLocation DefaultValue="https://kenselia.github.io/electro/index.html?v=3"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -72,7 +72,7 @@
         <bt:Image id="Kenselia.Icon80" DefaultValue="https://kenselia.github.io/electro/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Kenselia.Taskpane.Url" DefaultValue="https://kenselia.github.io/electro/index.html"/>
+        <bt:Url id="Kenselia.Taskpane.Url" DefaultValue="https://kenselia.github.io/electro/index.html?v=3"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Kenselia.GroupLabel" DefaultValue="Kenselia Electro"/>

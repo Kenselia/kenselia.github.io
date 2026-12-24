@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kenselia Electro — Однолінійні схеми IEC</title>
+  <title>Kenselia Electro — CAD Однолінійні схеми IEC</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <style>
     :root {
-      --ink: #0f172a;
-      --muted: #64748b;
-      --accent: #0d9488;
-      --cyan-snap: #06b6d4;
-      --panel-bg: #ffffff;
-      --canvas-bg: #f8fafc;
+      --bg-page: #fafafa;
+      --bg-surface: #ffffff;
+      --border: #e4e4e7;
+      --ink: #18181b;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --amber: #d97706;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -23,49 +24,57 @@
       overflow: hidden;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--ink);
-      background: var(--canvas-bg);
+      background: var(--bg-page);
       user-select: none;
     }
     .iec-stroke {
-      stroke: #0f172a;
-      stroke-width: 1.8;
+      stroke: #18181b;
+      stroke-width: 1.75;
       stroke-linecap: round;
       stroke-linejoin: round;
       fill: none;
     }
     .iec-thin {
-      stroke: #0f172a;
-      stroke-width: 1.3;
+      stroke: #18181b;
+      stroke-width: 1.2;
       stroke-linecap: round;
       stroke-linejoin: round;
       fill: none;
     }
     .iec-fill {
-      fill: #0f172a;
+      fill: #18181b;
     }
     .node-group { cursor: grab; }
     .node-group:active { cursor: grabbing; }
-    .node-group .node-hit {
-      fill: rgba(255, 255, 255, 0.92);
-      stroke: #cbd5e1;
-      stroke-width: 1;
-      transition: stroke 0.12s, filter 0.12s;
+    .node-hit {
+      fill: rgba(255, 255, 255, 0.01);
+      stroke: transparent;
+      stroke-width: 1.2;
+      transition: stroke 0.1s;
     }
     .node-group:hover .node-hit {
-      stroke: #0d9488;
+      stroke: #a1a1aa;
+      stroke-dasharray: 3 2;
     }
     .node-group.selected .node-hit {
-      stroke: #0d9488;
-      stroke-width: 2;
-      filter: drop-shadow(0 0 6px rgba(13, 148, 136, 0.25));
+      stroke: #2563eb;
+      stroke-width: 1.5;
+      stroke-dasharray: none;
+      fill: rgba(37, 99, 235, 0.03);
+    }
+    .node-label-group {
+      cursor: move;
+    }
+    .node-label-group:hover text {
+      fill: #2563eb;
     }
     .port-dot {
       fill: #ffffff;
-      stroke: #06b6d4;
-      stroke-width: 1.8;
+      stroke: #2563eb;
+      stroke-width: 1.6;
       opacity: 0;
       cursor: crosshair;
-      transition: opacity 0.12s, r 0.12s;
+      transition: opacity 0.1s;
     }
     .node-group:hover .port-dot,
     .node-group.selected .port-dot,
@@ -74,500 +83,749 @@
       opacity: 1;
     }
     .port-dot:hover {
-      fill: #06b6d4;
-      r: 6;
+      fill: #2563eb;
     }
-    .wire-path {
+    .wire-poly {
       fill: none;
-      stroke: #1e293b;
-      stroke-width: 2;
+      stroke: #18181b;
+      stroke-width: 1.9;
       stroke-linecap: round;
       stroke-linejoin: round;
       cursor: pointer;
     }
-    .wire-path:hover {
-      stroke: #0d9488;
+    .wire-poly:hover {
+      stroke: #2563eb;
+      stroke-width: 2.6;
+    }
+    .wire-poly.selected {
+      stroke: #2563eb;
       stroke-width: 2.8;
     }
-    .wire-path.selected {
-      stroke: #06b6d4;
-      stroke-width: 3;
+    .wire-poly.stretch-amber {
+      stroke: #d97706 !important;
+      stroke-width: 2.4 !important;
+      stroke-dasharray: 5 4 !important;
     }
-    .snap-ring {
-      fill: rgba(6, 182, 212, 0.15);
-      stroke: #06b6d4;
-      stroke-width: 2;
-      stroke-dasharray: 4 2;
+    .snap-ghost {
+      fill: rgba(37, 99, 235, 0.16);
+      stroke: #2563eb;
+      stroke-width: 1.8;
+      stroke-dasharray: 3 2;
       pointer-events: none;
     }
     .align-guide {
-      stroke: #06b6d4;
-      stroke-width: 1.2;
-      stroke-dasharray: 5 4;
+      stroke: #2563eb;
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
       pointer-events: none;
     }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .marquee-rect {
+      fill: rgba(37, 99, 235, 0.08);
+      stroke: #2563eb;
+      stroke-width: 1.2;
+      stroke-dasharray: 4 2;
+      pointer-events: none;
+    }
+    .cad-handle {
+      fill: #ffffff;
+      stroke: #2563eb;
+      stroke-width: 1.5;
+      cursor: pointer;
+    }
+    .cad-handle:hover {
+      fill: #2563eb;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
     .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+
+    /* Landscape A4 Print Sheet */
+    #printSheet { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body > *:not(#printSheet) { display: none !important; }
+      #printSheet {
+        display: block !important;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        color: #18181b;
+      }
+    }
   </style>
 </head>
-<body class="flex flex-col h-screen">
+<body class="flex flex-col h-screen bg-[#fafafa] text-[#18181b]">
 
   <!-- NARROW EXCEL TASKPANE LAUNCH VIEW -->
-  <section id="taskpaneView" class="hidden flex-1 flex flex-col items-center justify-center p-5 bg-slate-50 overflow-y-auto">
-    <div class="w-full max-w-xs bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex flex-col items-center text-center space-y-4">
+  <section id="taskpaneView" class="hidden flex-1 flex flex-col items-center justify-center p-5 bg-[#fafafa] overflow-y-auto">
+    <div class="w-full max-w-xs bg-white border border-[#e4e4e7] rounded-xl shadow-sm p-5 flex flex-col items-center text-center space-y-4">
       <div class="flex flex-col items-center gap-2">
-        <div class="w-11 h-11 rounded-xl bg-teal-600 flex items-center justify-center shadow-sm">
-          <svg viewBox="0 0 24 24" class="w-6 h-6 text-white" fill="currentColor">
-            <path d="M13.4 2.5L6.2 12.8h5.1l-1.5 8.7 8-11.2h-5.1l0.7-7.8z"/>
+        <div class="w-10 h-10 rounded-lg bg-[#18181b] flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
           </svg>
         </div>
-        <h1 class="font-semibold text-base text-slate-900 tracking-tight">Kenselia Electro</h1>
-        <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <h1 class="font-semibold text-sm text-[#18181b] tracking-tight">Kenselia Electro CAD</h1>
+        <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#fafafa] text-[#2563eb] border border-[#e4e4e7]">
           Excel підключено
         </span>
       </div>
 
-      <button id="btnOpenFullscreen" class="w-full py-3 px-4 text-sm font-semibold bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button id="btnOpenFullscreen" class="w-full py-2.5 px-4 text-xs font-semibold bg-[#18181b] hover:bg-[#27272a] text-white rounded-lg transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
         </svg>
-        <span>Відкрити на весь екран</span>
+        <span>На весь екран</span>
       </button>
 
-      <div id="taskpaneStatus" class="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-1.5 w-full">
+      <div id="taskpaneStatus" class="text-xs text-[#71717a] bg-[#fafafa] border border-[#e4e4e7] rounded-md px-3 py-1.5 w-full">
         Елементів у схемі: 0
       </div>
 
-      <div class="w-full space-y-2 pt-1 border-t border-slate-100">
-        <button id="btnTaskpaneTable" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition">
+      <div class="w-full space-y-2 pt-1 border-t border-[#e4e4e7]">
+        <button id="btnTaskpaneTable" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded-md transition">
           Вставити таблицю в Excel
         </button>
-        <button id="btnTaskpaneImage" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition">
+        <button id="btnTaskpaneImage" class="w-full py-2 px-3 text-xs font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded-md transition">
           Вставити схему на лист
         </button>
       </div>
     </div>
   </section>
 
-  <!-- FULL 3-COLUMN EDITOR SHELL (Standalone Browser & ?mode=dialog) -->
+  <!-- FULL CAD EDITOR SHELL (Standalone Browser & ?mode=dialog) -->
   <div id="editorShell" class="flex flex-col flex-1 min-h-0">
 
-  <!-- TOP BAR -->
-  <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-20">
-    <div class="flex items-center gap-2 min-w-0 shrink-0">
-      <div class="w-7 h-7 rounded-lg bg-teal-600 flex items-center justify-center shrink-0 shadow-sm">
-        <svg viewBox="0 0 24 24" class="w-4 h-4 text-white" fill="currentColor">
-          <path d="M13.4 2.5L6.2 12.8h5.1l-1.5 8.7 8-11.2h-5.1l0.7-7.8z"/>
-        </svg>
-      </div>
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="font-semibold text-sm text-slate-900 tracking-tight whitespace-nowrap">Kenselia Electro</span>
-        <span id="hostBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0 whitespace-nowrap">
-          Автономний режим
-        </span>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-thin justify-end min-w-0">
-      <!-- Zoom -->
-      <div class="flex items-center bg-slate-100 rounded-md border border-slate-200 p-0.5 shrink-0">
-        <button id="btnZoomOut" title="Зменшити" class="px-1.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-white rounded transition">−</button>
-        <span id="zoomLabel" class="px-1.5 text-xs font-mono text-slate-700 min-w-[42px] text-center">100%</span>
-        <button id="btnZoomIn" title="Збільшити" class="px-1.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-white rounded transition">+</button>
-      </div>
-
-      <button id="btnUndo" title="Скасувати (Ctrl+Z)" class="px-2 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
-        Назад
-      </button>
-      <button id="btnPreset" title="Завантажити типову схему ТП-1" class="px-2 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
-        Шаблон ТП-1
-      </button>
-      <button id="btnClear" title="Очистити полотно" class="px-2 py-1 text-xs font-medium bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0">
-        Очистити
-      </button>
-
-      <div class="h-5 w-px bg-slate-200 mx-0.5 shrink-0"></div>
-
-      <button id="btnToExcel" class="px-2.5 py-1 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-md shadow-sm transition whitespace-nowrap shrink-0">
-        В Excel
-      </button>
-      <button id="btnInsertImage" class="px-2.5 py-1 text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 text-white rounded-md shadow-sm transition whitespace-nowrap shrink-0">
-        Вставити на лист
-      </button>
-
-      <div class="h-5 w-px bg-slate-200 mx-0.5 shrink-0"></div>
-
-      <button id="btnExportSvg" class="px-2 py-1 text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white rounded-md transition whitespace-nowrap shrink-0">
-        Export SVG
-      </button>
-      <button id="btnExportPng" class="px-2 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-md transition whitespace-nowrap shrink-0">
-        Export PNG
-      </button>
-    </div>
-  </header>
-
-  <!-- MAIN WORKSPACE -->
-  <div class="flex flex-1 min-h-0">
-
-    <!-- LEFT SIDEBAR: IEC PALETTE -->
-    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 z-10">
-      <div class="p-3 border-b border-slate-100 space-y-2.5">
-        <div class="relative">
-          <input id="paletteSearch" type="text" placeholder="Пошук елементів IEC..."
-            class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+    <!-- COMPACT TOP BAR (Vector SVG icons only) -->
+    <header class="h-11 bg-white border-b border-[#e4e4e7] px-3 flex items-center justify-between gap-2 shrink-0 z-20">
+      <div class="flex items-center gap-2 min-w-0 shrink-0">
+        <div class="w-6 h-6 rounded bg-[#18181b] flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
           </svg>
         </div>
-        <div id="categoryPills" class="flex flex-wrap gap-1"></div>
+        <span class="font-semibold text-xs text-[#18181b] tracking-tight whitespace-nowrap">Kenselia Electro</span>
+        <span id="hostBadge" class="text-[10px] font-medium px-2 py-0.5 rounded border border-[#e4e4e7] bg-[#fafafa] text-[#71717a] whitespace-nowrap">
+          CAD
+        </span>
       </div>
 
-      <div id="paletteList" class="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-1.5"></div>
+      <div class="flex items-center gap-1 flex-nowrap overflow-x-auto scrollbar-thin justify-end min-w-0">
+        <!-- Templates Dropdown -->
+        <select id="templateSelect" title="Шаблони схем" class="h-7 px-2 text-[11px] font-medium bg-[#fafafa] hover:bg-white text-[#18181b] border border-[#e4e4e7] rounded focus:outline-none focus:border-[#2563eb] shrink-0">
+          <option value="">Шаблон...</option>
+          <option value="tp1">ТП-1 (0,4 кВ)</option>
+          <option value="apt220">Квартира 220 В</option>
+          <option value="house380">Будинок 380 В + АВР</option>
+          <option value="pv5">СЕС / PV 5 кВт</option>
+        </select>
 
-      <div class="px-3 py-2 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500">
-        Клік або перетягування на полотно • Порти стикуються автоматично (44px)
-      </div>
-    </aside>
+        <button id="btnUndo" title="Назад (Ctrl+Z)" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+          </svg>
+          <span>Назад</span>
+        </button>
 
-    <!-- CENTER CANVAS -->
-    <main class="flex-1 relative bg-slate-50 overflow-hidden" id="canvasContainer">
-      <svg id="diagramSvg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r="1" fill="#cbd5e1" />
-          </pattern>
-        </defs>
-        <rect id="canvasBg" width="100%" height="100%" fill="url(#dotGrid)" />
-        <g id="viewport">
-          <g id="wiresLayer"></g>
-          <g id="nodesLayer"></g>
-          <g id="guidesLayer"></g>
-        </g>
-      </svg>
+        <button id="btnClear" title="Очистити полотно" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+          </svg>
+          <span>Очистити</span>
+        </button>
 
-      <!-- Subtle canvas hint -->
-      <div class="absolute bottom-3 left-3 bg-white/90 backdrop-blur border border-slate-200 rounded-md px-2.5 py-1 text-[11px] text-slate-500 pointer-events-none shadow-sm">
-        Колесо — масштаб • Перетягування фону — панорама • Клік по порту — з'єднання • Del — видалити
-      </div>
-    </main>
+        <div class="h-4 w-px bg-[#e4e4e7] mx-0.5 shrink-0"></div>
 
-    <!-- RIGHT INSPECTOR -->
-    <aside class="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10">
-      <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Інспектор</span>
-        <span id="inspectorTypeBadge" class="text-[11px] font-medium px-2 py-0.5 rounded bg-teal-50 text-teal-700 hidden"></span>
-      </div>
+        <!-- Project JSON Save / Open -->
+        <button id="btnSaveJson" title="Зберегти проєкт (.json)" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>Зберегти</span>
+        </button>
+        <button id="btnOpenJson" title="Відкрити проєкт (.json)" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Відкрити</span>
+        </button>
+        <input id="fileJsonInput" type="file" accept=".json,application/json" class="hidden" />
 
-      <div id="inspectorEmpty" class="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400">
-        <svg class="w-10 h-10 mb-2 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h4"/>
-        </svg>
-        <p class="text-xs leading-relaxed">Оберіть елемент або зв'язок на схемі, щоб змінити параметри IEC.</p>
-      </div>
+        <div class="h-4 w-px bg-[#e4e4e7] mx-0.5 shrink-0"></div>
 
-      <div id="inspectorNodeForm" class="flex-1 overflow-y-auto scrollbar-thin p-3.5 space-y-3 hidden">
-        <div>
-          <label class="block text-[11px] font-medium text-slate-500 mb-1">ID / Позначення (код)</label>
-          <input id="inpCode" type="text" class="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-medium text-slate-500 mb-1">Назва елемента</label>
-          <input id="inpLabel" type="text" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-medium text-slate-500 mb-1">Номінал / Значення</label>
-          <input id="inpRating" type="text" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-medium text-slate-500 mb-1">Полюси / Клас</label>
-          <input id="inpPoles" type="text" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-medium text-slate-500 mb-1">Кабель / Примітка</label>
-          <textarea id="inpNote" rows="2" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 resize-none"></textarea>
-        </div>
+        <!-- Excel Actions -->
+        <button id="btnToExcel" title="Специфікація в Excel / Буфер" class="h-7 px-2.5 text-[11px] font-semibold bg-[#18181b] hover:bg-[#27272a] text-white rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+          </svg>
+          <span>В Excel</span>
+        </button>
+        <button id="btnInsertImage" title="Вставити схему на лист (PNG)" class="h-7 px-2.5 text-[11px] font-semibold bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+          </svg>
+          <span>Вставити на лист</span>
+        </button>
 
-        <div class="pt-2 border-t border-slate-100 space-y-2">
-          <button id="btnDetachLinks" class="w-full px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition">
-            Від'єднати зв'язки
-          </button>
-          <button id="btnDeleteNode" class="w-full px-3 py-1.5 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md transition">
-            Видалити елемент
-          </button>
-        </div>
-      </div>
+        <div class="h-4 w-px bg-[#e4e4e7] mx-0.5 shrink-0"></div>
 
-      <div id="inspectorWireForm" class="flex-1 p-3.5 space-y-3 hidden">
-        <p class="text-xs text-slate-600">Вибрано з'єднання між елементами.</p>
-        <button id="btnDeleteWire" class="w-full px-3 py-1.5 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md transition">
-          Видалити з'єднання
+        <!-- Exports -->
+        <button id="btnExportSvg" title="Експорт SVG" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>SVG</span>
+        </button>
+        <button id="btnExportPng" title="Експорт PNG (2x)" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>PNG</span>
+        </button>
+        <button id="btnExportPdf" title="Друк / PDF (А4 альбомний)" class="h-7 px-2 text-[11px] font-medium bg-white hover:bg-[#fafafa] text-[#18181b] border border-[#e4e4e7] rounded flex items-center gap-1 whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span>PDF</span>
         </button>
       </div>
-    </aside>
-  </div>
+    </header>
+
+    <!-- MAIN 2-COLUMN CAD WORKSPACE (Left Palette + Center Canvas) -->
+    <div class="flex flex-1 min-h-0">
+
+      <!-- LEFT PALETTE (w-72, 2 columns, large contrast SVG previews) -->
+      <aside class="w-72 bg-white border-r border-[#e4e4e7] flex flex-col shrink-0 z-10">
+        <div class="p-2.5 border-b border-[#e4e4e7] space-y-2">
+          <div class="relative">
+            <input id="paletteSearch" type="text" placeholder="Пошук IEC (29 елементів)..."
+              class="w-full pl-7 pr-2.5 py-1.5 text-xs bg-[#fafafa] border border-[#e4e4e7] rounded focus:outline-none focus:border-[#2563eb]" />
+            <svg class="w-3.5 h-3.5 text-[#71717a] absolute left-2 top-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+          </div>
+          <div id="categoryPills" class="flex flex-wrap gap-1"></div>
+        </div>
+
+        <div id="paletteList" class="flex-1 overflow-y-auto scrollbar-thin p-2 grid grid-cols-2 gap-1.5 content-start"></div>
+      </aside>
+
+      <!-- CENTER ARCHITECTURAL CANVAS -->
+      <main class="flex-1 relative bg-white overflow-hidden" id="canvasContainer">
+
+        <!-- FLOATING TOP MINI-TOOLBAR (Visible only when selected) -->
+        <div id="floatingToolbar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white border border-[#e4e4e7] rounded-lg shadow-md px-2.5 py-1.5 flex items-center gap-2">
+          <span id="selCountBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded bg-[#fafafa] border border-[#e4e4e7] text-[#18181b]"></span>
+
+          <div id="singleNodeFields" class="flex items-center gap-1.5">
+            <input id="fltCode" type="text" placeholder="ID" title="Позначення (ID)"
+              class="w-20 h-7 px-2 text-xs font-mono bg-[#fafafa] border border-[#e4e4e7] rounded focus:outline-none focus:border-[#2563eb]" />
+            <textarea id="fltLabel" rows="2" placeholder="Підпис (Enter — перенос)" title="Підпис на схемі (Enter — новий рядок)"
+              class="w-48 h-9 px-2 py-1 text-[11px] leading-tight bg-[#fafafa] border border-[#e4e4e7] rounded focus:outline-none focus:border-[#2563eb] resize-none"></textarea>
+          </div>
+
+          <div class="h-5 w-px bg-[#e4e4e7]"></div>
+
+          <button id="btnFltRotate" title="Поворот 90°" class="h-7 w-7 flex items-center justify-center rounded border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[#18181b]">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/>
+            </svg>
+          </button>
+          <button id="btnFltDuplicate" title="Дублювати (Ctrl+D)" class="h-7 w-7 flex items-center justify-center rounded border border-[#e4e4e7] bg-white hover:bg-[#fafafa] text-[#18181b]">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+          <button id="btnFltDelete" title="Видалити (Del)" class="h-7 w-7 flex items-center justify-center rounded border border-[#e4e4e7] bg-white hover:bg-red-50 hover:text-red-600 text-[#18181b]">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <svg id="diagramSvg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="minorGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.85" fill="#d4d4d8" />
+            </pattern>
+            <pattern id="majorGrid" width="100" height="100" patternUnits="userSpaceOnUse">
+              <rect width="100" height="100" fill="url(#minorGrid)" />
+              <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e4e4e7" stroke-width="0.8" />
+            </pattern>
+          </defs>
+          <rect id="canvasBg" width="100%" height="100%" fill="url(#majorGrid)" />
+          <g id="viewport">
+            <g id="wiresLayer"></g>
+            <g id="nodesLayer"></g>
+            <g id="guidesLayer"></g>
+          </g>
+          <rect id="marqueeRect" class="marquee-rect hidden" x="0" y="0" width="0" height="0" />
+        </svg>
+
+        <!-- COMPACT BOTTOM-RIGHT ZOOM CONTROLLER -->
+        <div class="absolute bottom-3 right-3 z-20 flex items-center bg-white border border-[#e4e4e7] rounded-md shadow-sm p-0.5">
+          <button id="btnZoomOut" title="Зменшити" class="w-6 h-6 flex items-center justify-center text-xs font-medium text-[#18181b] hover:bg-[#fafafa] rounded">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button id="btnZoomFit" title="Вмістити схему" class="px-2 text-[11px] font-mono text-[#18181b] min-w-[44px] text-center hover:text-[#2563eb]">100%</button>
+          <button id="btnZoomIn" title="Збільшити" class="w-6 h-6 flex items-center justify-center text-xs font-medium text-[#18181b] hover:bg-[#fafafa] rounded">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </main>
+    </div>
   </div><!-- /#editorShell -->
 
+  <!-- PRINT / PDF LANDSCAPE A4 SHEET -->
+  <div id="printSheet"></div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+  <div id="toast" class="fixed bottom-3 left-1/2 -translate-x-1/2 bg-[#18181b] text-white text-xs font-medium px-3.5 py-1.5 rounded-md shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
   <script>
     (() => {
       "use strict";
 
-      const SNAP_RADIUS = 44;
-      const CATEGORIES = ["Усі", "Джерела", "Трансформатори", "Автомати", "Лічильники", "Лінії"];
+      const STORAGE_KEY = "kenselia_electro_cad_v3";
+      const DIALOG_URL = "https://kenselia.github.io/electro/index.html?mode=dialog&v=3";
+      const TABLE_HEADERS = ["Поз.", "Тип елемента", "Характеристика", "К-ть", "Позначення"];
+      const SNAP_RADIUS = 38;
+      const STRETCH_AMBER_PX = 54;
+      const STRETCH_BREAK_PX = 76;
+      const CATEGORIES = ["Усі", "Джерела", "Захист", "Трансф.", "Облік", "Навант.", "Лінії"];
+      const isDialogMode = new URLSearchParams(window.location.search).get("mode") === "dialog";
 
-      // IEC 60617 Component Catalog (Modern European Standard)
+      // Web Audio tactile click & tear sounds
+      let audioCtx = null;
+      function getAudioCtx() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        } catch {}
+        return audioCtx;
+      }
+      function playClick(freq = 920, dur = 0.022, gainVal = 0.035) {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch {}
+      }
+      function playTear() {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.075);
+          gain.gain.setValueAtTime(0.05, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.08);
+        } catch {}
+      }
+
+      // 29 IEC 60617 Elements Catalog
       const CATALOG = [
+        // 1-6: Джерела
         {
-          type: "bus_in",
-          name: "ЗШ-0,4 кВ",
-          desc: "Збірна шина 0,4 кВ живлення",
-          category: "Джерела",
-          defaultCode: "ЗШ",
-          defaultRating: "0,4 кВ / 50 Гц",
-          defaultPoles: "3L+N+PE",
-          defaultNote: "Ввідний живлячий вузол",
-          w: 120, h: 52,
-          ports: [{ id: "bottom", x: 0, y: 26 }],
+          type: "bus_in", name: "ЗШ-0,4 кВ", category: "Джерела",
+          defaultCode: "ЗШ", defaultLabel: "0,4 кВ / 3~",
+          w: 110, h: 50, ports: [{ id: "bottom", x: 0, y: 25 }],
           svg: () => `
-            <line x1="-42" y1="6" x2="42" y2="6" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
-            <line x1="0" y1="6" x2="0" y2="26" class="iec-stroke"/>
-            <line x1="-18" y1="-6" x2="-12" y2="2" class="iec-thin"/>
-            <line x1="-12" y1="-6" x2="-6" y2="2" class="iec-thin"/>
-            <line x1="-6" y1="-6" x2="0" y2="2" class="iec-thin"/>
-            <text x="12" y="-2" font-size="9" font-family="Inter,sans-serif" font-weight="600" fill="#0f172a">3~ 0,4 кВ</text>
+            <line x1="-40" y1="4" x2="40" y2="4" stroke="#18181b" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="0" y1="4" x2="0" y2="25" class="iec-stroke"/>
+            <line x1="-18" y1="-7" x2="-12" y2="1" class="iec-thin"/>
+            <line x1="-12" y1="-7" x2="-6" y2="1" class="iec-thin"/>
+            <line x1="-6" y1="-7" x2="0" y2="1" class="iec-thin"/>
+            <text x="10" y="-3" font-size="8.5" font-weight="600" fill="#18181b">3~ 0,4 кВ</text>
           `
         },
         {
-          type: "lep",
-          name: "ЛЕП 0,4 кВ",
-          desc: "Лінія електропередачі живлення",
-          category: "Джерела",
-          defaultCode: "W0",
-          defaultRating: "0,4 кВ",
-          defaultPoles: "3L+PEN",
-          defaultNote: "СІП-4 4×50",
-          w: 96, h: 64,
-          ports: [{ id: "bottom", x: 0, y: 32 }],
+          type: "lep", name: "ЛЕП 0,4 кВ", category: "Джерела",
+          defaultCode: "W0", defaultLabel: "СІП-4 4×50",
+          w: 76, h: 60, ports: [{ id: "bottom", x: 0, y: 30 }],
           svg: () => `
-            <line x1="0" y1="-26" x2="0" y2="32" class="iec-stroke"/>
-            <polygon points="0,-28 -5,-18 5,-18" class="iec-fill"/>
-            <line x1="-8" y1="-6" x2="8" y2="-12" class="iec-thin"/>
-            <line x1="-8" y1="0" x2="8" y2="-6" class="iec-thin"/>
-            <line x1="-8" y1="6" x2="8" y2="0" class="iec-thin"/>
+            <line x1="0" y1="-24" x2="0" y2="30" class="iec-stroke"/>
+            <polygon points="0,-26 -5,-16 5,-16" class="iec-fill"/>
+            <line x1="-8" y1="-6" x2="8" y2="-11" class="iec-thin"/>
+            <line x1="-8" y1="0" x2="8" y2="-5" class="iec-thin"/>
+            <line x1="-8" y1="6" x2="8" y2="1" class="iec-thin"/>
           `
         },
         {
-          type: "gen",
-          name: "Генератор 3~",
-          desc: "Трифазний резервний генератор",
-          category: "Джерела",
-          defaultCode: "G1",
-          defaultRating: "30 кВА",
-          defaultPoles: "3~ 400В",
-          defaultNote: "АВР резерв",
-          w: 96, h: 72,
-          ports: [{ id: "bottom", x: 0, y: 36 }],
+          type: "gen", name: "Генератор", category: "Джерела",
+          defaultCode: "G1", defaultLabel: "30 кВА / 3~",
+          w: 76, h: 64, ports: [{ id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <circle cx="0" cy="-4" r="18" class="iec-stroke" fill="#fff"/>
-            <text x="0" y="-2" text-anchor="middle" font-size="13" font-weight="700" font-family="Inter,sans-serif" fill="#0f172a">G</text>
-            <text x="0" y="9" text-anchor="middle" font-size="8" font-weight="600" font-family="Inter,sans-serif" fill="#0d9488">3~</text>
-            <line x1="0" y1="14" x2="0" y2="36" class="iec-stroke"/>
+            <circle cx="0" cy="-4" r="17" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="-1" text-anchor="middle" font-size="12" font-weight="700" fill="#18181b">G</text>
+            <text x="0" y="9" text-anchor="middle" font-size="7.5" font-weight="600" fill="#71717a">3~</text>
+            <line x1="0" y1="13" x2="0" y2="32" class="iec-stroke"/>
           `
         },
         {
-          type: "ct",
-          name: "Трансформатор струму ТА",
-          desc: "Вимірювальний трансформатор струму",
-          category: "Трансформатори",
-          defaultCode: "TA",
-          defaultRating: "100/5 А",
-          defaultPoles: "кл. 0.5S",
-          defaultNote: "На облік",
-          w: 92, h: 64,
-          ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          type: "pv", name: "Сонячна панель (PV)", category: "Джерела",
+          defaultCode: "PV1", defaultLabel: "5 кВт DC",
+          w: 76, h: 64, ports: [{ id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-32" x2="0" y2="32" class="iec-stroke"/>
-            <circle cx="0" cy="0" r="11" class="iec-stroke" fill="none"/>
-            <line x1="11" y1="0" x2="22" y2="0" class="iec-thin"/>
-            <circle cx="22" cy="0" r="2" class="iec-fill"/>
+            <rect x="-18" y="-20" width="36" height="28" rx="1.5" class="iec-stroke" fill="#fff"/>
+            <line x1="-18" y1="-6" x2="18" y2="-6" class="iec-thin"/>
+            <line x1="-6" y1="-20" x2="-6" y2="8" class="iec-thin"/>
+            <line x1="6" y1="-20" x2="6" y2="8" class="iec-thin"/>
+            <line x1="0" y1="8" x2="0" y2="32" class="iec-stroke"/>
           `
         },
         {
-          type: "tx",
-          name: "Силовий трансформатор ТМ",
-          desc: "Двообмотковий трансформатор 10/0,4",
-          category: "Трансформатори",
-          defaultCode: "T1",
-          defaultRating: "160 кВА",
-          defaultPoles: "10/0,4 кВ",
-          defaultNote: "Dyn11",
-          w: 96, h: 80,
-          ports: [{ id: "top", x: 0, y: -40 }, { id: "bottom", x: 0, y: 40 }],
+          type: "ups", name: "ДБЖ/UPS", category: "Джерела",
+          defaultCode: "UZ1", defaultLabel: "3 кВА / 230 В",
+          w: 76, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-40" x2="0" y2="-22" class="iec-stroke"/>
-            <circle cx="0" cy="-9" r="13" class="iec-stroke" fill="#fff"/>
-            <circle cx="0" cy="9" r="13" class="iec-stroke" fill="none"/>
-            <line x1="0" y1="22" x2="0" y2="40" class="iec-stroke"/>
+            <line x1="0" y1="-32" x2="0" y2="-16" class="iec-stroke"/>
+            <rect x="-19" y="-16" width="38" height="32" rx="2" class="iec-stroke" fill="#fff"/>
+            <line x1="-19" y1="16" x2="19" y2="-16" class="iec-thin"/>
+            <text x="-9" y="-4" text-anchor="middle" font-size="8" font-weight="700" fill="#18181b">=</text>
+            <text x="9" y="10" text-anchor="middle" font-size="9" font-weight="700" fill="#18181b">~</text>
+            <line x1="0" y1="16" x2="0" y2="32" class="iec-stroke"/>
           `
         },
         {
-          type: "qf",
-          name: "Автомат QF",
-          desc: "Автоматичний вимикач IEC",
-          category: "Автомати",
-          defaultCode: "QF",
-          defaultRating: "32 А",
-          defaultPoles: "3P / C",
-          defaultNote: "6 кА",
-          w: 92, h: 72,
-          ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          type: "pe", name: "Заземлення (PE)", category: "Джерела",
+          defaultCode: "PE", defaultLabel: "R ≤ 4 Ом",
+          w: 70, h: 56, ports: [{ id: "top", x: 0, y: -28 }],
           svg: () => `
-            <line x1="0" y1="-36" x2="0" y2="-14" class="iec-stroke"/>
-            <line x1="-4" y1="-18" x2="4" y2="-10" class="iec-thin"/>
-            <line x1="-4" y1="-10" x2="4" y2="-18" class="iec-thin"/>
-            <line x1="0" y1="14" x2="-10" y2="-11" class="iec-stroke"/>
-            <line x1="0" y1="14" x2="0" y2="36" class="iec-stroke"/>
+            <line x1="0" y1="-28" x2="0" y2="4" class="iec-stroke"/>
+            <line x1="-16" y1="4" x2="16" y2="4" class="iec-stroke"/>
+            <line x1="-10" y1="10" x2="10" y2="10" class="iec-stroke"/>
+            <line x1="-4" y1="16" x2="4" y2="16" class="iec-stroke"/>
+          `
+        },
+
+        // 7-15: Захист
+        {
+          type: "qf", name: "Автомат QF", category: "Захист",
+          defaultCode: "QF", defaultLabel: "32 А / 3P C",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <line x1="-4" y1="-16" x2="4" y2="-8" class="iec-thin"/>
+            <line x1="-4" y1="-8" x2="4" y2="-16" class="iec-thin"/>
+            <line x1="0" y1="12" x2="-10" y2="-10" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
             <path d="M-5,-2 L-11,-2 L-11,4 L-5,4" class="iec-thin"/>
           `
         },
         {
-          type: "rcd",
-          name: "ПЗВ/УЗО",
-          desc: "Пристрій захисного відключення",
-          category: "Автомати",
-          defaultCode: "QFD",
-          defaultRating: "40 А / 30 мА",
-          defaultPoles: "4P / Type A",
-          defaultNote: "Дифзахист",
-          w: 96, h: 72,
-          ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          type: "rcd", name: "ПЗВ/УЗО", category: "Захист",
+          defaultCode: "QFD", defaultLabel: "40 А / 30 мА",
+          w: 74, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-36" x2="0" y2="-14" class="iec-stroke"/>
-            <line x1="0" y1="14" x2="-10" y2="-11" class="iec-stroke"/>
-            <line x1="0" y1="14" x2="0" y2="36" class="iec-stroke"/>
-            <ellipse cx="0" cy="22" rx="8" ry="4" class="iec-thin" fill="none"/>
-            <line x1="-8" y1="22" x2="-14" y2="22" class="iec-thin"/>
-            <line x1="-14" y1="22" x2="-14" y2="0" class="iec-thin"/>
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="-10" y2="-10" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
+            <ellipse cx="0" cy="20" rx="8" ry="3.5" class="iec-thin"/>
+            <line x1="-8" y1="20" x2="-14" y2="20" class="iec-thin"/>
+            <line x1="-14" y1="20" x2="-14" y2="0" class="iec-thin"/>
             <line x1="-14" y1="0" x2="-6" y2="0" class="iec-thin" stroke-dasharray="2 2"/>
           `
         },
         {
-          type: "qs",
-          name: "Рубильник QS",
-          desc: "Вимикач навантаження / роз'єднувач",
-          category: "Автомати",
-          defaultCode: "QS",
-          defaultRating: "160 А",
-          defaultPoles: "3P",
-          defaultNote: "Ручний привід",
-          w: 92, h: 72,
-          ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          type: "qfd", name: "Дифавтомат (QFD)", category: "Захист",
+          defaultCode: "QFD", defaultLabel: "16 А / 30 мА",
+          w: 76, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-36" x2="0" y2="-14" class="iec-stroke"/>
-            <line x1="-5" y1="-14" x2="5" y2="-14" class="iec-stroke"/>
-            <line x1="0" y1="14" x2="-11" y2="-11" class="iec-stroke"/>
-            <circle cx="0" cy="14" r="2.2" class="iec-fill"/>
-            <line x1="0" y1="14" x2="0" y2="36" class="iec-stroke"/>
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <line x1="-4" y1="-16" x2="4" y2="-8" class="iec-thin"/>
+            <line x1="-4" y1="-8" x2="4" y2="-16" class="iec-thin"/>
+            <line x1="0" y1="12" x2="-10" y2="-10" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
+            <ellipse cx="0" cy="21" rx="8" ry="3.5" class="iec-thin"/>
+            <line x1="-8" y1="21" x2="-15" y2="21" class="iec-thin"/>
+            <line x1="-15" y1="21" x2="-15" y2="0" class="iec-thin"/>
+            <line x1="-15" y1="0" x2="-6" y2="0" class="iec-thin" stroke-dasharray="2 2"/>
           `
         },
         {
-          type: "meter",
-          name: "Лічильник Wh",
-          desc: "Лічильник активної енергії",
-          category: "Лічильники",
-          defaultCode: "Wh1",
-          defaultRating: "3×230/400В",
-          defaultPoles: "кл. 1.0",
-          defaultNote: "Комерційний облік",
-          w: 96, h: 72,
-          ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          type: "qs", name: "Рубильник QS", category: "Захист",
+          defaultCode: "QS", defaultLabel: "160 А / 3P",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-36" x2="0" y2="-16" class="iec-stroke"/>
-            <rect x="-18" y="-16" width="36" height="32" rx="2" class="iec-stroke" fill="#fff"/>
-            <line x1="-18" y1="-8" x2="18" y2="-8" class="iec-thin"/>
-            <text x="0" y="7" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter,sans-serif" fill="#0f172a">Wh</text>
-            <line x1="0" y1="16" x2="0" y2="36" class="iec-stroke"/>
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <line x1="-5" y1="-12" x2="5" y2="-12" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="-10" y2="-10" class="iec-stroke"/>
+            <circle cx="0" cy="12" r="2.2" class="iec-fill"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
           `
         },
         {
-          type: "relay",
-          name: "Реле напруги",
-          desc: "Реле контролю напруги KV",
-          category: "Лічильники",
-          defaultCode: "KV1",
-          defaultRating: "170–260 В",
-          defaultPoles: "3P+N",
-          defaultNote: "Захист від перенапруги",
-          w: 96, h: 72,
-          ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          type: "fu", name: "Запобіжник (FU)", category: "Захист",
+          defaultCode: "FU", defaultLabel: "63 А gG",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
           svg: () => `
-            <line x1="0" y1="-36" x2="0" y2="-15" class="iec-stroke"/>
+            <line x1="0" y1="-32" x2="0" y2="32" class="iec-stroke"/>
+            <rect x="-6" y="-14" width="12" height="28" rx="1" class="iec-stroke" fill="none"/>
+          `
+        },
+        {
+          type: "fv", name: "ПЗІП/ОПН (FV)", category: "Захист",
+          defaultCode: "FV", defaultLabel: "T1+T2 / 275 В",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-14" class="iec-stroke"/>
+            <rect x="-7" y="-14" width="14" height="28" rx="1" class="iec-stroke" fill="#fff"/>
+            <line x1="0" y1="-14" x2="0" y2="14" class="iec-thin"/>
+            <polyline points="-4,-5 4,0 -4,5" class="iec-thin"/>
+            <line x1="0" y1="14" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "km", name: "Контактор (KM)", category: "Захист",
+          defaultCode: "KM", defaultLabel: "40 А / 230 В",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <circle cx="0" cy="-12" r="2.6" class="iec-thin" fill="#fff"/>
+            <line x1="0" y1="12" x2="-9" y2="-10" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "kk", name: "Теплове реле (KK)", category: "Захист",
+          defaultCode: "KK", defaultLabel: "18–25 А",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-12" class="iec-stroke"/>
+            <polyline points="0,-12 0,-5 -7,-5 -7,5 0,5 0,12" class="iec-stroke"/>
+            <line x1="0" y1="12" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "avr", name: "АВР (I-0-II)", category: "Захист",
+          defaultCode: "АВР", defaultLabel: "63 А / 3P",
+          w: 84, h: 64,
+          ports: [{ id: "top1", x: -16, y: -32 }, { id: "top2", x: 16, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="-16" y1="-32" x2="-16" y2="-14" class="iec-stroke"/>
+            <line x1="16" y1="-32" x2="16" y2="-14" class="iec-stroke"/>
+            <rect x="-24" y="-14" width="48" height="28" rx="2" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="3" text-anchor="middle" font-size="9" font-weight="700" fill="#18181b">I-0-II</text>
+            <line x1="0" y1="14" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+
+        // 16-17: Трансф.
+        {
+          type: "ct", name: "ТА (струму)", category: "Трансф.",
+          defaultCode: "TA", defaultLabel: "100/5 А / 0.5S",
+          w: 72, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          // Classic TWO SEMICIRCLES along vertical line with secondary tap to the right
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="32" class="iec-stroke"/>
+            <path d="M 0,-13 A 6.5,6.5 0 0,1 0,0" class="iec-stroke"/>
+            <path d="M 0,0 A 6.5,6.5 0 0,1 0,13" class="iec-stroke"/>
+            <line x1="6.5" y1="-6.5" x2="18" y2="-6.5" class="iec-thin"/>
+            <line x1="6.5" y1="6.5" x2="18" y2="6.5" class="iec-thin"/>
+            <circle cx="18" cy="-6.5" r="1.6" class="iec-fill"/>
+            <circle cx="18" cy="6.5" r="1.6" class="iec-fill"/>
+          `
+        },
+        {
+          type: "tx", name: "ТМ (силовий)", category: "Трансф.",
+          defaultCode: "T1", defaultLabel: "160 кВА / 10/0,4",
+          w: 76, h: 72, ports: [{ id: "top", x: 0, y: -36 }, { id: "bottom", x: 0, y: 36 }],
+          svg: () => `
+            <line x1="0" y1="-36" x2="0" y2="-21" class="iec-stroke"/>
+            <circle cx="0" cy="-9" r="12" class="iec-stroke" fill="#fff"/>
+            <circle cx="0" cy="9" r="12" class="iec-stroke" fill="none"/>
+            <line x1="0" y1="21" x2="0" y2="36" class="iec-stroke"/>
+          `
+        },
+
+        // 18-21: Облік
+        {
+          type: "meter", name: "Лічильник Wh", category: "Облік",
+          defaultCode: "Wh", defaultLabel: "3×230/400В",
+          w: 76, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-15" class="iec-stroke"/>
             <rect x="-17" y="-15" width="34" height="30" rx="2" class="iec-stroke" fill="#fff"/>
-            <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700" font-family="Inter,sans-serif" fill="#0f172a">U&lt;&gt;</text>
-            <line x1="0" y1="15" x2="0" y2="36" class="iec-stroke"/>
+            <line x1="-17" y1="-7" x2="17" y2="-7" class="iec-thin"/>
+            <text x="0" y="7" text-anchor="middle" font-size="10.5" font-weight="700" fill="#18181b">Wh</text>
+            <line x1="0" y1="15" x2="0" y2="32" class="iec-stroke"/>
           `
         },
         {
-          type: "busbar",
-          name: "Шини розподілу",
-          desc: "Розподільча шина живлення",
-          category: "Лінії",
-          defaultCode: "ШР",
-          defaultRating: "250 А",
-          defaultPoles: "3L+N+PE",
-          defaultNote: "Cu 40×5 мм",
-          w: 320, h: 40,
+          type: "kv", name: "Реле напруги (KV)", category: "Облік",
+          defaultCode: "KV", defaultLabel: "170–260 В",
+          w: 76, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-14" class="iec-stroke"/>
+            <rect x="-16" y="-14" width="32" height="28" rx="2" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#18181b">U&lt;&gt;</text>
+            <line x1="0" y1="14" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "pa", name: "Амперметр (PA)", category: "Облік",
+          defaultCode: "PA", defaultLabel: "0–100 А",
+          w: 70, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-13" class="iec-stroke"/>
+            <circle cx="0" cy="0" r="13" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#18181b">A</text>
+            <line x1="0" y1="13" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "pv_meter", name: "Вольтметр (PV)", category: "Облік",
+          defaultCode: "PV", defaultLabel: "0–500 В",
+          w: 70, h: 64, ports: [{ id: "top", x: 0, y: -32 }, { id: "bottom", x: 0, y: 32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-13" class="iec-stroke"/>
+            <circle cx="0" cy="0" r="13" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#18181b">V</text>
+            <line x1="0" y1="13" x2="0" y2="32" class="iec-stroke"/>
+          `
+        },
+
+        // 22-24: Лінії
+        {
+          type: "busbar", name: "Шина розподілу", category: "Лінії",
+          defaultCode: "ШР", defaultLabel: "250 А / Cu 40×5",
+          w: 280, h: 40, isBusbar: true,
           ports: [
             { id: "top", x: 0, y: -20 },
             { id: "b1", x: -110, y: 20 },
             { id: "b2", x: 0, y: 20 },
             { id: "b3", x: 110, y: 20 }
           ],
+          svg: (node) => {
+            const bw = (node && node.busW) ? node.busW : 280;
+            const half = bw / 2 - 14;
+            const bx = Math.round(half * 0.78);
+            return `
+              <line x1="0" y1="-20" x2="0" y2="0" class="iec-stroke"/>
+              <line x1="${-half}" y1="0" x2="${half}" y2="0" stroke="#18181b" stroke-width="3.8" stroke-linecap="round"/>
+              <line x1="${-bx}" y1="0" x2="${-bx}" y2="20" class="iec-stroke"/>
+              <line x1="0" y1="0" x2="0" y2="20" class="iec-stroke"/>
+              <line x1="${bx}" y1="0" x2="${bx}" y2="20" class="iec-stroke"/>
+              <circle cx="0" cy="0" r="2.8" class="iec-fill"/>
+              <circle cx="${-bx}" cy="0" r="2.4" class="iec-fill"/>
+              <circle cx="${bx}" cy="0" r="2.4" class="iec-fill"/>
+            `;
+          }
+        },
+        {
+          type: "wire_free", name: "Лінія/провід", category: "Лінії",
+          defaultCode: "W", defaultLabel: "ВВГнг 3×2,5",
+          w: 100, h: 24, isFreeLine: true,
+          ports: [{ id: "p1", x: -45, y: 0 }, { id: "p2", x: 45, y: 0 }],
+          svg: (node) => {
+            const p1 = (node && node.p1) ? node.p1 : { x: -45, y: 0 };
+            const p2 = (node && node.p2) ? node.p2 : { x: 45, y: 0 };
+            return `
+              <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" class="iec-stroke"/>
+              <circle cx="${p1.x}" cy="${p1.y}" r="2.5" class="iec-fill"/>
+              <circle cx="${p2.x}" cy="${p2.y}" r="2.5" class="iec-fill"/>
+            `;
+          }
+        },
+        {
+          type: "xt", name: "Клема/вузол (XT)", category: "Лінії",
+          defaultCode: "XT", defaultLabel: "16 мм²",
+          w: 56, h: 52, ports: [{ id: "top", x: 0, y: -26 }, { id: "bottom", x: 0, y: 26 }],
           svg: () => `
-            <line x1="0" y1="-20" x2="0" y2="0" class="iec-stroke"/>
-            <line x1="-145" y1="0" x2="145" y2="0" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
-            <line x1="-110" y1="0" x2="-110" y2="20" class="iec-stroke"/>
-            <line x1="0" y1="0" x2="0" y2="20" class="iec-stroke"/>
-            <line x1="110" y1="0" x2="110" y2="20" class="iec-stroke"/>
-            <circle cx="0" cy="0" r="3" class="iec-fill"/>
-            <circle cx="-110" cy="0" r="2.5" class="iec-fill"/>
-            <circle cx="110" cy="0" r="2.5" class="iec-fill"/>
+            <line x1="0" y1="-26" x2="0" y2="26" class="iec-stroke"/>
+            <circle cx="0" cy="0" r="5" class="iec-stroke" fill="#fff"/>
+          `
+        },
+
+        // 25-29: Навант.
+        {
+          type: "load", name: "Споживач (стрілка)", category: "Навант.",
+          defaultCode: "L", defaultLabel: "10 кВт / ВВГнг 5×4",
+          w: 72, h: 64, isArrow: true,
+          ports: [{ id: "top", x: 0, y: -28 }],
+          svg: (node) => {
+            const len = (node && node.arrowLen) ? node.arrowLen : 52;
+            const yTop = -28;
+            const yTip = yTop + len;
+            return `
+              <line x1="0" y1="${yTop}" x2="0" y2="${yTip - 11}" class="iec-stroke"/>
+              <polygon points="0,${yTip} -6,${yTip - 12} 6,${yTip - 12}" class="iec-fill"/>
+              <line x1="-9" y1="${yTip + 3}" x2="9" y2="${yTip + 3}" class="iec-thin"/>
+            `;
+          }
+        },
+        {
+          type: "motor", name: "Двигун 3~ (M)", category: "Навант.",
+          defaultCode: "M", defaultLabel: "7,5 кВт / 3~",
+          w: 74, h: 64, ports: [{ id: "top", x: 0, y: -32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-13" class="iec-stroke"/>
+            <circle cx="0" cy="4" r="17" class="iec-stroke" fill="#fff"/>
+            <text x="0" y="7" text-anchor="middle" font-size="12" font-weight="700" fill="#18181b">M</text>
+            <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="600" fill="#71717a">3~</text>
           `
         },
         {
-          type: "load",
-          name: "Лінія/Споживач",
-          desc: "Відхідна лінія навантаження",
-          category: "Лінії",
-          defaultCode: "L",
-          defaultRating: "10 кВт",
-          defaultPoles: "3~ / cos 0.92",
-          defaultNote: "ВВГнг 5×4",
-          w: 96, h: 68,
-          ports: [{ id: "top", x: 0, y: -34 }],
+          type: "light", name: "Освітлення (EL)", category: "Навант.",
+          defaultCode: "EL", defaultLabel: "0,5 кВт / LED",
+          w: 70, h: 64, ports: [{ id: "top", x: 0, y: -32 }],
           svg: () => `
-            <line x1="0" y1="-34" x2="0" y2="12" class="iec-stroke"/>
-            <polygon points="0,24 -7,10 7,10" class="iec-fill"/>
-            <line x1="-10" y1="27" x2="10" y2="27" class="iec-thin"/>
+            <line x1="0" y1="-32" x2="0" y2="-10" class="iec-stroke"/>
+            <circle cx="0" cy="4" r="14" class="iec-stroke" fill="#fff"/>
+            <line x1="-10" y1="-6" x2="10" y2="14" class="iec-stroke"/>
+            <line x1="10" y1="-6" x2="-10" y2="14" class="iec-stroke"/>
+          `
+        },
+        {
+          type: "socket", name: "Розетка (XS)", category: "Навант.",
+          defaultCode: "XS", defaultLabel: "16 А / 230 В",
+          w: 70, h: 64, ports: [{ id: "top", x: 0, y: -32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-6" class="iec-stroke"/>
+            <path d="M -12,6 A 12,12 0 0,1 12,6" class="iec-stroke"/>
+            <line x1="-15" y1="6" x2="15" y2="6" class="iec-thin"/>
+            <line x1="0" y1="6" x2="0" y2="16" class="iec-thin"/>
+          `
+        },
+        {
+          type: "heater", name: "ТЕН/Бойлер (EK)", category: "Навант.",
+          defaultCode: "EK", defaultLabel: "2,5 кВт / 230 В",
+          w: 70, h: 64, ports: [{ id: "top", x: 0, y: -32 }],
+          svg: () => `
+            <line x1="0" y1="-32" x2="0" y2="-14" class="iec-stroke"/>
+            <rect x="-12" y="-14" width="24" height="32" rx="1.5" class="iec-stroke" fill="#fff"/>
+            <line x1="-12" y1="-3" x2="12" y2="-3" class="iec-thin"/>
+            <line x1="-12" y1="7" x2="12" y2="7" class="iec-thin"/>
           `
         }
       ];
 
       const CATALOG_MAP = Object.fromEntries(CATALOG.map(c => [c.type, c]));
 
-      const STORAGE_KEY = "kenselia_electro_diagram_v1";
-      const DIALOG_URL = "https://kenselia.github.io/electro/index.html?mode=dialog";
-      const TABLE_HEADERS = ["№", "Код / ID", "Найменування", "Номінал", "Полюси / Клас", "Кабель / Примітка"];
-      const isDialogMode = new URLSearchParams(window.location.search).get("mode") === "dialog";
-
       // State
       let state = {
         nodes: [],
         wires: [],
-        selectedNodeId: null,
+        selectedNodeIds: [],
         selectedWireId: null,
         zoom: 1,
         panX: 0,
@@ -591,29 +849,26 @@
       const wiresLayer = document.getElementById("wiresLayer");
       const nodesLayer = document.getElementById("nodesLayer");
       const guidesLayer = document.getElementById("guidesLayer");
-      const zoomLabel = document.getElementById("zoomLabel");
+      const marqueeRect = document.getElementById("marqueeRect");
+      const btnZoomFit = document.getElementById("btnZoomFit");
       const paletteList = document.getElementById("paletteList");
       const categoryPills = document.getElementById("categoryPills");
       const paletteSearch = document.getElementById("paletteSearch");
       const hostBadge = document.getElementById("hostBadge");
       const toastEl = document.getElementById("toast");
 
-      // Inspector refs
-      const inspectorEmpty = document.getElementById("inspectorEmpty");
-      const inspectorNodeForm = document.getElementById("inspectorNodeForm");
-      const inspectorWireForm = document.getElementById("inspectorWireForm");
-      const inspectorTypeBadge = document.getElementById("inspectorTypeBadge");
-      const inpCode = document.getElementById("inpCode");
-      const inpLabel = document.getElementById("inpLabel");
-      const inpRating = document.getElementById("inpRating");
-      const inpPoles = document.getElementById("inpPoles");
-      const inpNote = document.getElementById("inpNote");
+      // Floating toolbar refs
+      const floatingToolbar = document.getElementById("floatingToolbar");
+      const selCountBadge = document.getElementById("selCountBadge");
+      const singleNodeFields = document.getElementById("singleNodeFields");
+      const fltCode = document.getElementById("fltCode");
+      const fltLabel = document.getElementById("fltLabel");
 
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.remove("opacity-0");
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.classList.add("opacity-0"), 2600);
+        showToast._t = setTimeout(() => toastEl.classList.add("opacity-0"), 2400);
       }
 
       function saveDiagramToStorage() {
@@ -631,9 +886,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return null;
           const data = JSON.parse(raw);
-          if (data && Array.isArray(data.nodes) && Array.isArray(data.wires)) {
-            return data;
-          }
+          if (data && Array.isArray(data.nodes) && Array.isArray(data.wires)) return data;
         } catch {}
         return null;
       }
@@ -644,16 +897,8 @@
         taskpaneStatus.textContent = `Елементів у схемі: ${count}`;
       }
 
-      function cloneStateSnapshot() {
-        return JSON.stringify({
-          nodes: state.nodes,
-          wires: state.wires,
-          nextSeq: state.nextSeq
-        });
-      }
-
       function pushHistory() {
-        const snap = cloneStateSnapshot();
+        const snap = JSON.stringify({ nodes: state.nodes, wires: state.wires, nextSeq: state.nextSeq });
         if (history[history.length - 1] !== snap) {
           history.push(snap);
           if (history.length > 50) history.shift();
@@ -661,53 +906,83 @@
       }
 
       function undo() {
-        if (!history.length) {
-          showToast("Немає дій для скасування");
-          return;
-        }
+        if (!history.length) return showToast("Немає дій для скасування");
         const prev = JSON.parse(history.pop());
         state.nodes = prev.nodes;
         state.wires = prev.wires;
         state.nextSeq = prev.nextSeq;
-        state.selectedNodeId = null;
+        state.selectedNodeIds = [];
         state.selectedWireId = null;
         renderAll();
         showToast("Дію скасовано");
       }
 
-      function loadPresetTP1(recordHistory = false) {
-        if (recordHistory) pushHistory();
-        const cx = 420;
-        state.nodes = [
-          { id: "n1", type: "bus_in", code: "ЗШ-0,4 кВ", label: "Збірна шина 0,4 кВ", rating: "0,4 кВ / 50 Гц", poles: "3L+N+PE", note: "Ввід ТП-1", x: cx, y: 55 },
-          { id: "n2", type: "qf", code: "QF1", label: "Ввідний автомат", rating: "100 А", poles: "3P / C", note: "25 кА", x: cx, y: 145 },
-          { id: "n3", type: "ct", code: "ТА", label: "Трансформатор струму", rating: "100/5 А", poles: "кл. 0.5S", note: "ТТ-0,66", x: cx, y: 235 },
-          { id: "n4", type: "meter", code: "Wh", label: "Лічильник Wh", rating: "3×230/400В", poles: "кл. 1.0", note: "Облік ТП-1", x: cx, y: 325 },
-          { id: "n5", type: "busbar", code: "ШР-1", label: "Шини розподілу", rating: "250 А", poles: "3L+N+PE", note: "Cu 40×5 мм", x: cx, y: 405 },
-          { id: "n6", type: "qf", code: "QF2", label: "Автомат лінії 1", rating: "32 А", poles: "3P / C", note: "Силова розеточна", x: cx - 110, y: 495 },
-          { id: "n7", type: "qf", code: "QF3", label: "Автомат лінії 2", rating: "25 А", poles: "3P / C", note: "Вентиляція", x: cx, y: 495 },
-          { id: "n8", type: "qf", code: "QF4", label: "Автомат лінії 3", rating: "16 А", poles: "1P / B", note: "Освітлення", x: cx + 110, y: 495 },
-          { id: "n9", type: "load", code: "L1", label: "Навантаження 1", rating: "15 кВт", poles: "3~", note: "ВВГнг 5×6", x: cx - 110, y: 590 },
-          { id: "n10", type: "load", code: "L2", label: "Навантаження 2", rating: "11 кВт", poles: "3~", note: "ВВГнг 5×4", x: cx, y: 590 },
-          { id: "n11", type: "load", code: "L3", label: "Освітлення", rating: "3,5 кВт", poles: "1~", note: "ВВГнг 3×2,5", x: cx + 110, y: 590 }
-        ];
-        state.wires = [
-          { id: "w1", fromNode: "n1", fromPort: "bottom", toNode: "n2", toPort: "top" },
-          { id: "w2", fromNode: "n2", fromPort: "bottom", toNode: "n3", toPort: "top" },
-          { id: "w3", fromNode: "n3", fromPort: "bottom", toNode: "n4", toPort: "top" },
-          { id: "w4", fromNode: "n4", fromPort: "bottom", toNode: "n5", toPort: "top" },
-          { id: "w5", fromNode: "n5", fromPort: "b1", toNode: "n6", toPort: "top" },
-          { id: "w6", fromNode: "n5", fromPort: "b2", toNode: "n7", toPort: "top" },
-          { id: "w7", fromNode: "n5", fromPort: "b3", toNode: "n8", toPort: "top" },
-          { id: "w8", fromNode: "n6", fromPort: "bottom", toNode: "n9", toPort: "top" },
-          { id: "w9", fromNode: "n7", fromPort: "bottom", toNode: "n10", toPort: "top" },
-          { id: "w10", fromNode: "n8", fromPort: "bottom", toNode: "n11", toPort: "top" }
-        ];
-        state.selectedNodeId = null;
-        state.selectedWireId = null;
-        state.nextSeq = 12;
-        fitView();
-        renderAll();
+      // Geometry helpers (ports with scale, busbar width, free line, rotation)
+      function getNodePortsLocal(node) {
+        const spec = CATALOG_MAP[node.type];
+        if (!spec) return [];
+        if (spec.isBusbar) {
+          const bw = node.busW || 280;
+          const bx = Math.round((bw / 2 - 14) * 0.78);
+          return [
+            { id: "top", x: 0, y: -20 },
+            { id: "b1", x: -bx, y: 20 },
+            { id: "b2", x: 0, y: 20 },
+            { id: "b3", x: bx, y: 20 }
+          ];
+        }
+        if (spec.isFreeLine) {
+          const p1 = node.p1 || { x: -45, y: 0 };
+          const p2 = node.p2 || { x: 45, y: 0 };
+          return [{ id: "p1", x: p1.x, y: p1.y }, { id: "p2", x: p2.x, y: p2.y }];
+        }
+        const sc = node.scale || 1;
+        return spec.ports.map(p => ({ id: p.id, x: p.x * sc, y: p.y * sc }));
+      }
+
+      function localToWorld(node, lx, ly) {
+        const rad = ((node.rot || 0) * Math.PI) / 180;
+        const cos = Math.cos(rad), sin = Math.sin(rad);
+        return {
+          x: node.x + lx * cos - ly * sin,
+          y: node.y + lx * sin + ly * cos
+        };
+      }
+
+      function getPortWorldPos(node, portId) {
+        const ports = getNodePortsLocal(node);
+        const port = ports.find(p => p.id === portId) || ports[0];
+        if (!port) return { x: node.x, y: node.y, id: portId };
+        const w = localToWorld(node, port.x, port.y);
+        return { x: w.x, y: w.y, id: port.id };
+      }
+
+      function getAllPortsWorld(node) {
+        return getNodePortsLocal(node).map(p => {
+          const w = localToWorld(node, p.x, p.y);
+          return { id: p.id, x: w.x, y: w.y };
+        });
+      }
+
+      function getNodeBox(node) {
+        const spec = CATALOG_MAP[node.type];
+        if (spec.isBusbar) return { w: node.busW || 280, h: spec.h };
+        if (spec.isArrow) return { w: spec.w, h: (node.arrowLen || 52) + 28 };
+        if (spec.isFreeLine) {
+          const p1 = node.p1 || { x: -45, y: 0 };
+          const p2 = node.p2 || { x: 45, y: 0 };
+          return {
+            w: Math.max(40, Math.abs(p2.x - p1.x) + 24),
+            h: Math.max(24, Math.abs(p2.y - p1.y) + 24)
+          };
+        }
+        const sc = node.scale || 1;
+        return { w: spec.w * sc, h: spec.h * sc };
+      }
+
+      function applyViewport() {
+        viewportEl.setAttribute("transform", `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
+        btnZoomFit.textContent = `${Math.round(state.zoom * 100)}%`;
       }
 
       function fitView() {
@@ -716,32 +991,25 @@
         if (!state.nodes.length) {
           state.zoom = 1;
           state.panX = Math.round(rect.width / 2 - 420);
-          state.panY = Math.round(rect.height / 2 - 320);
+          state.panY = Math.round(rect.height / 2 - 300);
           applyViewport();
           return;
         }
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         for (const n of state.nodes) {
-          const spec = CATALOG_MAP[n.type] || { w: 96, h: 72 };
-          minX = Math.min(minX, n.x - spec.w / 2 - 24);
-          minY = Math.min(minY, n.y - spec.h / 2 - 24);
-          maxX = Math.max(maxX, n.x + spec.w / 2 + 100);
-          maxY = Math.max(maxY, n.y + spec.h / 2 + 24);
+          const box = getNodeBox(n);
+          minX = Math.min(minX, n.x - box.w / 2 - 30);
+          minY = Math.min(minY, n.y - box.h / 2 - 30);
+          maxX = Math.max(maxX, n.x + box.w / 2 + 110);
+          maxY = Math.max(maxY, n.y + box.h / 2 + 30);
         }
-        const diagramW = Math.max(200, maxX - minX);
-        const diagramH = Math.max(200, maxY - minY);
-        const fitZoom = Math.min((rect.width - 48) / diagramW, (rect.height - 48) / diagramH);
-        state.zoom = Math.min(1.15, Math.max(0.4, fitZoom));
-        const cx = (minX + maxX) / 2;
-        const cy = (minY + maxY) / 2;
-        state.panX = Math.round(rect.width / 2 - cx * state.zoom);
-        state.panY = Math.round(rect.height / 2 - cy * state.zoom);
+        const dw = Math.max(200, maxX - minX);
+        const dh = Math.max(200, maxY - minY);
+        const fitZoom = Math.min((rect.width - 56) / dw, (rect.height - 56) / dh);
+        state.zoom = Math.min(1.15, Math.max(0.35, fitZoom));
+        state.panX = Math.round(rect.width / 2 - ((minX + maxX) / 2) * state.zoom);
+        state.panY = Math.round(rect.height / 2 - ((minY + maxY) / 2) * state.zoom);
         applyViewport();
-      }
-
-      function applyViewport() {
-        viewportEl.setAttribute("transform", `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
-        zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
       }
 
       function screenToWorld(clientX, clientY) {
@@ -752,33 +1020,23 @@
         };
       }
 
-      function getPortWorldPos(node, portId) {
-        const spec = CATALOG_MAP[node.type];
-        const port = spec.ports.find(p => p.id === portId) || spec.ports[0];
-        return { x: node.x + port.x, y: node.y + port.y, id: port.id };
-      }
-
-      function getAllPortsWorld(node) {
-        const spec = CATALOG_MAP[node.type];
-        return spec.ports.map(p => ({ id: p.id, x: node.x + p.x, y: node.y + p.y }));
-      }
-
-      function orthogonalPath(p1, p2) {
-        if (Math.abs(p1.x - p2.x) < 1) {
-          return `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+      // 90° Orthogonal polyline points
+      function orthogonalPoints(p1, p2) {
+        if (Math.abs(p1.x - p2.x) < 1 || Math.abs(p1.y - p2.y) < 1) {
+          return `${p1.x},${p1.y} ${p2.x},${p2.y}`;
         }
-        const midY = (p1.y + p2.y) / 2;
-        return `M ${p1.x} ${p1.y} L ${p1.x} ${midY} L ${p2.x} ${midY} L ${p2.x} ${p2.y}`;
+        const midY = Math.round((p1.y + p2.y) / 2);
+        return `${p1.x},${p1.y} ${p1.x},${midY} ${p2.x},${midY} ${p2.x},${p2.y}`;
       }
 
       function renderAll() {
         renderWires();
         renderNodes();
-        renderInspector();
+        renderFloatingToolbar();
         if (hasInitialized) saveDiagramToStorage();
       }
 
-      function renderWires() {
+      function renderWires(stretchWireIds = null, stretchAmber = false) {
         wiresLayer.innerHTML = "";
         for (const w of state.wires) {
           const n1 = state.nodes.find(n => n.id === w.fromNode);
@@ -786,82 +1044,37 @@
           if (!n1 || !n2) continue;
           const p1 = getPortWorldPos(n1, w.fromPort);
           const p2 = getPortWorldPos(n2, w.toPort);
-          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", orthogonalPath(p1, p2));
-          path.setAttribute("class", `wire-path${state.selectedWireId === w.id ? " selected" : ""}`);
-          path.dataset.wireId = w.id;
-          path.addEventListener("mousedown", (e) => {
+          const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+          poly.setAttribute("points", orthogonalPoints(p1, p2));
+          const isAmber = stretchAmber && stretchWireIds && stretchWireIds.has(w.id);
+          poly.setAttribute("class", `wire-poly${state.selectedWireId === w.id ? " selected" : ""}${isAmber ? " stretch-amber" : ""}`);
+          poly.dataset.wireId = w.id;
+          poly.addEventListener("mousedown", (e) => {
             e.stopPropagation();
             state.selectedWireId = w.id;
-            state.selectedNodeId = null;
+            state.selectedNodeIds = [];
             renderAll();
           });
-          wiresLayer.appendChild(path);
-        }
-      }
+          wiresLayer.appendChild(poly);
 
-      function renderNodes() {
-        nodesLayer.innerHTML = "";
-        for (const node of state.nodes) {
-          const spec = CATALOG_MAP[node.type];
-          if (!spec) continue;
-          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-          g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
-          g.setAttribute("class", `node-group${state.selectedNodeId === node.id ? " selected" : ""}`);
-          g.dataset.nodeId = node.id;
-
-          const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-          hit.setAttribute("x", -spec.w / 2);
-          hit.setAttribute("y", -spec.h / 2);
-          hit.setAttribute("width", spec.w);
-          hit.setAttribute("height", spec.h);
-          hit.setAttribute("rx", 6);
-          hit.setAttribute("class", "node-hit");
-          g.appendChild(hit);
-
-          const sym = document.createElementNS("http://www.w3.org/2000/svg", "g");
-          sym.innerHTML = spec.svg();
-          g.appendChild(sym);
-
-          // Labels beside node
-          if (node.type === "busbar") {
-            const tCode = makeSvgText(-spec.w / 2 + 8, -7, `${node.code} • ${node.rating}`, 10, "600", "#0f172a", "start");
-            g.appendChild(tCode);
-          } else if (node.type === "bus_in") {
-            const tCode = makeSvgText(0, -14, node.code, 10.5, "700", "#0f172a", "middle");
-            g.appendChild(tCode);
-          } else {
-            const lx = spec.w / 2 + 8;
-            g.appendChild(makeSvgText(lx, -6, node.code, 11, "700", "#0f172a", "start"));
-            g.appendChild(makeSvgText(lx, 7, node.rating, 10, "500", "#0d9488", "start"));
-            if (node.poles) {
-              g.appendChild(makeSvgText(lx, 18, node.poles, 9, "400", "#64748b", "start"));
-            }
-          }
-
-          // Ports
-          for (const p of spec.ports) {
-            const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            c.setAttribute("cx", p.x);
-            c.setAttribute("cy", p.y);
-            c.setAttribute("r", 4.5);
-            c.setAttribute("class", "port-dot");
-            c.dataset.nodeId = node.id;
-            c.dataset.portId = p.id;
-            c.addEventListener("mousedown", (e) => {
-              e.stopPropagation();
-              startPortConnect(node.id, p.id);
+          // Endpoint drag handles when wire is selected (elastic stretch & tear)
+          if (state.selectedWireId === w.id) {
+            [
+              { pt: p1, anchorPt: p2, endKey: "from" },
+              { pt: p2, anchorPt: p1, endKey: "to" }
+            ].forEach(({ pt, anchorPt, endKey }) => {
+              const h = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+              h.setAttribute("cx", pt.x);
+              h.setAttribute("cy", pt.y);
+              h.setAttribute("r", 5);
+              h.setAttribute("class", "cad-handle");
+              h.addEventListener("mousedown", (e) => {
+                e.stopPropagation();
+                startWireEndpointDrag(w.id, endKey, pt, anchorPt);
+              });
+              wiresLayer.appendChild(h);
             });
-            g.appendChild(c);
           }
-
-          g.addEventListener("mousedown", (e) => {
-            if (e.button !== 0) return;
-            e.stopPropagation();
-            startNodeDrag(node.id, e);
-          });
-
-          nodesLayer.appendChild(g);
         }
       }
 
@@ -878,70 +1091,330 @@
         return t;
       }
 
-      function renderInspector() {
-        const node = state.nodes.find(n => n.id === state.selectedNodeId);
-        const wire = state.wires.find(w => w.id === state.selectedWireId);
-        if (node) {
-          inspectorEmpty.classList.add("hidden");
-          inspectorWireForm.classList.add("hidden");
-          inspectorNodeForm.classList.remove("hidden");
-          inspectorTypeBadge.classList.remove("hidden");
-          inspectorTypeBadge.textContent = CATALOG_MAP[node.type]?.name || node.type;
-          inpCode.value = node.code || "";
-          inpLabel.value = node.label || "";
-          inpRating.value = node.rating || "";
-          inpPoles.value = node.poles || "";
-          inpNote.value = node.note || "";
-        } else if (wire) {
-          inspectorEmpty.classList.add("hidden");
-          inspectorNodeForm.classList.add("hidden");
-          inspectorWireForm.classList.remove("hidden");
-          inspectorTypeBadge.classList.remove("hidden");
-          inspectorTypeBadge.textContent = "З'єднання";
-        } else {
-          inspectorEmpty.classList.remove("hidden");
-          inspectorNodeForm.classList.add("hidden");
-          inspectorWireForm.classList.add("hidden");
-          inspectorTypeBadge.classList.add("hidden");
+      function makeMultilineSvgText(x, y, text, size, weight, fill, anchor) {
+        const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t.setAttribute("x", x);
+        t.setAttribute("y", y);
+        t.setAttribute("font-size", size);
+        t.setAttribute("font-weight", weight);
+        t.setAttribute("font-family", "Inter, sans-serif");
+        t.setAttribute("fill", fill);
+        t.setAttribute("text-anchor", anchor);
+        const lines = String(text || "").split("\n");
+        lines.forEach((line, idx) => {
+          const ts = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+          ts.setAttribute("x", x);
+          ts.setAttribute("dy", idx === 0 ? "0" : "1.15em");
+          ts.textContent = line;
+          t.appendChild(ts);
+        });
+        return t;
+      }
+
+      function renderNodes() {
+        nodesLayer.innerHTML = "";
+        for (const node of state.nodes) {
+          const spec = CATALOG_MAP[node.type];
+          if (!spec) continue;
+          const isSel = state.selectedNodeIds.includes(node.id);
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+          g.setAttribute("class", `node-group${isSel ? " selected" : ""}`);
+          g.dataset.nodeId = node.id;
+
+          const bodyG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          const sc = (!spec.isBusbar && !spec.isFreeLine && !spec.isArrow) ? (node.scale || 1) : 1;
+          const rot = node.rot || 0;
+          bodyG.setAttribute("transform", `rotate(${rot}) scale(${sc})`);
+
+          const box = getNodeBox(node);
+          const hitW = box.w / sc;
+          const hitH = box.h / sc;
+
+          const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          if (spec.isArrow) {
+            const len = node.arrowLen || 52;
+            hit.setAttribute("x", -hitW / 2);
+            hit.setAttribute("y", -32);
+            hit.setAttribute("width", hitW);
+            hit.setAttribute("height", len + 18);
+          } else {
+            hit.setAttribute("x", -hitW / 2);
+            hit.setAttribute("y", -hitH / 2);
+            hit.setAttribute("width", hitW);
+            hit.setAttribute("height", hitH);
+          }
+          hit.setAttribute("rx", 4);
+          hit.setAttribute("class", "node-hit");
+          bodyG.appendChild(hit);
+
+          const sym = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          sym.innerHTML = spec.svg(node);
+          bodyG.appendChild(sym);
+
+          // Ports
+          const rawPorts = spec.isBusbar
+            ? getNodePortsLocal(node)
+            : spec.isFreeLine
+              ? getNodePortsLocal(node)
+              : spec.ports;
+          for (const p of rawPorts) {
+            const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            c.setAttribute("cx", p.x);
+            c.setAttribute("cy", p.y);
+            c.setAttribute("r", 4.2 / sc);
+            c.setAttribute("class", "port-dot");
+            c.addEventListener("mousedown", (e) => {
+              e.stopPropagation();
+              startPortConnect(node.id, p.id);
+            });
+            bodyG.appendChild(c);
+          }
+
+          g.appendChild(bodyG);
+
+          // Directly draggable label group (no position-toggle button)
+          const defaultLx = spec.isBusbar ? (-box.w / 2 + 8) : (box.w / 2 + 8);
+          const defaultLy = spec.isBusbar ? -10 : -4;
+          const ldx = node.labelDx !== undefined ? node.labelDx : defaultLx;
+          const ldy = node.labelDy !== undefined ? node.labelDy : defaultLy;
+
+          const labelG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          labelG.setAttribute("transform", `translate(${ldx}, ${ldy})`);
+          labelG.setAttribute("class", "node-label-group");
+          labelG.appendChild(makeSvgText(0, 0, node.code || "", 10.5, "700", "#18181b", "start"));
+          if (node.label) {
+            labelG.appendChild(makeMultilineSvgText(0, 12, node.label, 9.5, "400", "#52525b", "start"));
+          }
+          labelG.addEventListener("mousedown", (e) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            startLabelDrag(node.id, e);
+          });
+          g.appendChild(labelG);
+
+          // Direct manipulation handles when single node is selected
+          if (isSel && state.selectedNodeIds.length === 1) {
+            if (spec.isArrow) {
+              // Tip stretch handle (24-280px)
+              const len = node.arrowLen || 52;
+              const tipLocal = localToWorld({ x: 0, y: 0, rot }, 0, -28 + len);
+              const tipH = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+              tipH.setAttribute("x", tipLocal.x - 4.5);
+              tipH.setAttribute("y", tipLocal.y - 4.5);
+              tipH.setAttribute("width", 9);
+              tipH.setAttribute("height", 9);
+              tipH.setAttribute("class", "cad-handle");
+              tipH.addEventListener("mousedown", (e) => {
+                e.stopPropagation();
+                startArrowStretch(node.id, e);
+              });
+              g.appendChild(tipH);
+            } else if (spec.isBusbar) {
+              // Left & Right busbar stretch handles
+              const bw = node.busW || 280;
+              [-bw / 2, bw / 2].forEach((hx, idx) => {
+                const bh = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                bh.setAttribute("x", hx - 4.5);
+                bh.setAttribute("y", -4.5);
+                bh.setAttribute("width", 9);
+                bh.setAttribute("height", 9);
+                bh.setAttribute("class", "cad-handle");
+                bh.style.cursor = "ew-resize";
+                bh.addEventListener("mousedown", (e) => {
+                  e.stopPropagation();
+                  startBusbarStretch(node.id, idx === 0 ? -1 : 1, e);
+                });
+                g.appendChild(bh);
+              });
+            } else if (spec.isFreeLine) {
+              // Both endpoint handles for free line (1° step, Shift 15°, snap 0/90/180/270)
+              ["p1", "p2"].forEach((key) => {
+                const pt = node[key] || (key === "p1" ? { x: -45, y: 0 } : { x: 45, y: 0 });
+                const lh = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                lh.setAttribute("cx", pt.x);
+                lh.setAttribute("cy", pt.y);
+                lh.setAttribute("r", 5.2);
+                lh.setAttribute("class", "cad-handle");
+                lh.addEventListener("mousedown", (e) => {
+                  e.stopPropagation();
+                  startFreeLineEndpointDrag(node.id, key, e);
+                });
+                g.appendChild(lh);
+              });
+            } else {
+              // Bottom-right proportional scale square + top rotation handle
+              const sh = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+              sh.setAttribute("x", box.w / 2 - 4);
+              sh.setAttribute("y", box.h / 2 - 4);
+              sh.setAttribute("width", 8);
+              sh.setAttribute("height", 8);
+              sh.setAttribute("class", "cad-handle");
+              sh.style.cursor = "nwse-resize";
+              sh.addEventListener("mousedown", (e) => {
+                e.stopPropagation();
+                startNodeScale(node.id, e);
+              });
+              g.appendChild(sh);
+
+              const rotStem = document.createElementNS("http://www.w3.org/2000/svg", "line");
+              rotStem.setAttribute("x1", 0);
+              rotStem.setAttribute("y1", -box.h / 2);
+              rotStem.setAttribute("x2", 0);
+              rotStem.setAttribute("y2", -box.h / 2 - 16);
+              rotStem.setAttribute("stroke", "#2563eb");
+              rotStem.setAttribute("stroke-width", "1.2");
+              g.appendChild(rotStem);
+
+              const rh = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+              rh.setAttribute("cx", 0);
+              rh.setAttribute("cy", -box.h / 2 - 18);
+              rh.setAttribute("r", 5);
+              rh.setAttribute("class", "cad-handle");
+              rh.addEventListener("mousedown", (e) => {
+                e.stopPropagation();
+                startNodeRotate(node.id, e);
+              });
+              g.appendChild(rh);
+            }
+          }
+
+          g.addEventListener("mousedown", (e) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            if (e.shiftKey) {
+              const idx = state.selectedNodeIds.indexOf(node.id);
+              if (idx >= 0) state.selectedNodeIds.splice(idx, 1);
+              else state.selectedNodeIds.push(node.id);
+              state.selectedWireId = null;
+              renderAll();
+              return;
+            }
+            if (!state.selectedNodeIds.includes(node.id)) {
+              state.selectedNodeIds = [node.id];
+              state.selectedWireId = null;
+            }
+            startNodeDrag(node.id, e);
+          });
+
+          nodesLayer.appendChild(g);
         }
       }
 
-      // Live Inspector editing
-      [
-        [inpCode, "code"],
-        [inpLabel, "label"],
-        [inpRating, "rating"],
-        [inpPoles, "poles"],
-        [inpNote, "note"]
-      ].forEach(([el, key]) => {
-        el.addEventListener("focus", () => pushHistory());
-        el.addEventListener("input", () => {
-          const node = state.nodes.find(n => n.id === state.selectedNodeId);
-          if (!node) return;
-          node[key] = el.value;
-          renderNodes();
-          saveDiagramToStorage();
-        });
+      function renderFloatingToolbar() {
+        const count = state.selectedNodeIds.length;
+        if (count === 0 && !state.selectedWireId) {
+          floatingToolbar.classList.add("hidden");
+          return;
+        }
+        floatingToolbar.classList.remove("hidden");
+        if (count === 1) {
+          const node = state.nodes.find(n => n.id === state.selectedNodeIds[0]);
+          if (!node) return floatingToolbar.classList.add("hidden");
+          selCountBadge.classList.add("hidden");
+          singleNodeFields.classList.remove("hidden");
+          fltCode.value = node.code || "";
+          fltLabel.value = node.label || "";
+        } else if (count > 1) {
+          singleNodeFields.classList.add("hidden");
+          selCountBadge.classList.remove("hidden");
+          selCountBadge.textContent = `Вибрано: ${count}`;
+        } else {
+          singleNodeFields.classList.add("hidden");
+          selCountBadge.classList.remove("hidden");
+          selCountBadge.textContent = "Зв'язок";
+        }
+      }
+
+      fltCode.addEventListener("focus", () => pushHistory());
+      fltCode.addEventListener("input", () => {
+        const node = state.nodes.find(n => n.id === state.selectedNodeIds[0]);
+        if (!node) return;
+        node.code = fltCode.value;
+        renderNodes();
+        saveDiagramToStorage();
       });
 
-      document.getElementById("btnDetachLinks").addEventListener("click", () => {
-        if (!state.selectedNodeId) return;
+      fltLabel.addEventListener("focus", () => pushHistory());
+      fltLabel.addEventListener("input", () => {
+        const node = state.nodes.find(n => n.id === state.selectedNodeIds[0]);
+        if (!node) return;
+        node.label = fltLabel.value;
+        renderNodes();
+        saveDiagramToStorage();
+      });
+
+      document.getElementById("btnFltRotate").addEventListener("click", () => {
+        if (!state.selectedNodeIds.length) return;
         pushHistory();
-        state.wires = state.wires.filter(w => w.fromNode !== state.selectedNodeId && w.toNode !== state.selectedNodeId);
+        for (const id of state.selectedNodeIds) {
+          const n = state.nodes.find(x => x.id === id);
+          if (n) n.rot = ((n.rot || 0) + 90) % 360;
+        }
+        playClick(840);
         renderAll();
-        showToast("Зв'язки від'єднано");
       });
 
-      document.getElementById("btnDeleteNode").addEventListener("click", deleteSelected);
-      document.getElementById("btnDeleteWire").addEventListener("click", deleteSelected);
+      document.getElementById("btnFltDuplicate").addEventListener("click", duplicateSelected);
+      document.getElementById("btnFltDelete").addEventListener("click", deleteSelected);
+
+      function nextAutoCode(baseCode, usedCodes) {
+        const m = String(baseCode || "EL").match(/^(.*?)(\d+)$/);
+        const prefix = m ? m[1] : (baseCode || "EL");
+        let num = m ? parseInt(m[2], 10) + 1 : 2;
+        while (usedCodes.has(`${prefix}${num}`)) num++;
+        const code = `${prefix}${num}`;
+        usedCodes.add(code);
+        return code;
+      }
+
+      function duplicateSelected() {
+        if (!state.selectedNodeIds.length) return;
+        pushHistory();
+        const usedCodes = new Set(state.nodes.map(n => n.code));
+        const idMap = new Map();
+        const newIds = [];
+
+        for (const oldId of state.selectedNodeIds) {
+          const orig = state.nodes.find(n => n.id === oldId);
+          if (!orig) continue;
+          const newId = `n${state.nextSeq++}`;
+          idMap.set(oldId, newId);
+          newIds.push(newId);
+          const copy = JSON.parse(JSON.stringify(orig));
+          copy.id = newId;
+          copy.x += 32;
+          copy.y += 32;
+          copy.code = nextAutoCode(orig.code, usedCodes);
+          state.nodes.push(copy);
+        }
+
+        // Preserve internal wires between duplicated nodes
+        for (const w of [...state.wires]) {
+          if (idMap.has(w.fromNode) && idMap.has(w.toNode)) {
+            state.wires.push({
+              id: `w${state.nextSeq++}`,
+              fromNode: idMap.get(w.fromNode),
+              fromPort: w.fromPort,
+              toNode: idMap.get(w.toNode),
+              toPort: w.toPort
+            });
+          }
+        }
+
+        state.selectedNodeIds = newIds;
+        state.selectedWireId = null;
+        playClick(980);
+        renderAll();
+      }
 
       function deleteSelected() {
-        if (state.selectedNodeId) {
+        if (state.selectedNodeIds.length) {
           pushHistory();
-          const id = state.selectedNodeId;
-          state.nodes = state.nodes.filter(n => n.id !== id);
-          state.wires = state.wires.filter(w => w.fromNode !== id && w.toNode !== id);
-          state.selectedNodeId = null;
+          const delSet = new Set(state.selectedNodeIds);
+          state.nodes = state.nodes.filter(n => !delSet.has(n.id));
+          state.wires = state.wires.filter(w => !delSet.has(w.fromNode) && !delSet.has(w.toNode));
+          state.selectedNodeIds = [];
           renderAll();
         } else if (state.selectedWireId) {
           pushHistory();
@@ -951,12 +1424,12 @@
         }
       }
 
-      // Magnetic Snap Port Finder (44px radius)
-      function findNearestSnapPort(worldX, worldY, excludeNodeId) {
+      // Snap finder
+      function findNearestSnapPort(worldX, worldY, excludeIds) {
         let best = null;
         let bestDist = SNAP_RADIUS;
         for (const other of state.nodes) {
-          if (other.id === excludeNodeId) continue;
+          if (excludeIds.has(other.id)) continue;
           for (const op of getAllPortsWorld(other)) {
             const d = Math.hypot(op.x - worldX, op.y - worldY);
             if (d <= bestDist) {
@@ -968,28 +1441,62 @@
         return best;
       }
 
-      // Dragging node on canvas with 44px magnetic cyan snap ports + dashed alignment guides
-      function startNodeDrag(nodeId, startEvt) {
-        state.selectedNodeId = nodeId;
-        state.selectedWireId = null;
-        renderInspector();
+      function drawGuide(x1, y1, x2, y2) {
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", x1);
+        l.setAttribute("y1", y1);
+        l.setAttribute("x2", x2);
+        l.setAttribute("y2", y2);
+        l.setAttribute("class", "align-guide");
+        guidesLayer.appendChild(l);
+      }
 
-        const node = state.nodes.find(n => n.id === nodeId);
-        if (!node) return;
-
+      // Node drag (supports group move, blue X/Y alignment guides, ghost snap + click, and elastic 54px/76px tear for docked links)
+      function startNodeDrag(primaryId, startEvt) {
+        renderFloatingToolbar();
+        const selSet = new Set(state.selectedNodeIds);
         const startWorld = screenToWorld(startEvt.clientX, startEvt.clientY);
-        const origX = node.x;
-        const origY = node.y;
+        const origPos = new Map();
+        for (const id of selSet) {
+          const n = state.nodes.find(x => x.id === id);
+          if (n) origPos.set(id, { x: n.x, y: n.y });
+        }
+
+        // Detect docked wires (port-to-port distance < 6px at drag start) for elastic stretch/tear
+        const dockedWires = [];
+        if (selSet.size === 1) {
+          const n = state.nodes.find(x => x.id === primaryId);
+          for (const w of state.wires) {
+            if (w.fromNode === primaryId && !selSet.has(w.toNode)) {
+              const p1 = getPortWorldPos(n, w.fromPort);
+              const n2 = state.nodes.find(x => x.id === w.toNode);
+              const p2 = n2 ? getPortWorldPos(n2, w.toPort) : null;
+              if (p2 && Math.hypot(p1.x - p2.x, p1.y - p2.y) < 6) {
+                dockedWires.push({ wireId: w.id, anchor: p2, portOffset: { x: p1.x - n.x, y: p1.y - n.y } });
+              }
+            } else if (w.toNode === primaryId && !selSet.has(w.fromNode)) {
+              const p2 = getPortWorldPos(n, w.toPort);
+              const n1 = state.nodes.find(x => x.id === w.fromNode);
+              const p1 = n1 ? getPortWorldPos(n1, w.fromPort) : null;
+              if (p1 && Math.hypot(p1.x - p2.x, p1.y - p2.y) < 6) {
+                dockedWires.push({ wireId: w.id, anchor: p1, portOffset: { x: p2.x - n.x, y: p2.y - n.y } });
+              }
+            }
+          }
+        }
+
         let moved = false;
         let activeSnap = null;
+        let lastSnapKey = "";
+        let brokenWireIds = new Set();
 
         document.body.classList.add("is-dragging-node");
 
         function onMove(e) {
           const cur = screenToWorld(e.clientX, e.clientY);
-          let nx = origX + (cur.x - startWorld.x);
-          let ny = origY + (cur.y - startWorld.y);
-          if (!moved && Math.hypot(nx - origX, ny - origY) > 3) {
+          let dx = cur.x - startWorld.x;
+          let dy = cur.y - startWorld.y;
+          if (!moved && Math.hypot(dx, dy) > 3) {
             pushHistory();
             moved = true;
           }
@@ -997,47 +1504,84 @@
           guidesLayer.innerHTML = "";
           activeSnap = null;
 
-          // Alignment guides against other nodes
+          const primaryOrig = origPos.get(primaryId);
+          let px = primaryOrig.x + dx;
+          let py = primaryOrig.y + dy;
+
+          // Center X/Y alignment guides
           for (const other of state.nodes) {
-            if (other.id === nodeId) continue;
-            if (Math.abs(other.x - nx) < 8) {
-              nx = other.x;
-              drawGuide(other.x, Math.min(other.y, ny) - 60, other.x, Math.max(other.y, ny) + 60);
+            if (selSet.has(other.id)) continue;
+            if (Math.abs(other.x - px) < 7) {
+              dx = other.x - primaryOrig.x;
+              px = other.x;
+              drawGuide(other.x, Math.min(other.y, py) - 80, other.x, Math.max(other.y, py) + 80);
             }
-            if (Math.abs(other.y - ny) < 8) {
-              ny = other.y;
-              drawGuide(Math.min(other.x, nx) - 60, other.y, Math.max(other.x, nx) + 60, other.y);
-            }
-          }
-
-          node.x = nx;
-          node.y = ny;
-
-          // Check 44px magnetic snap between any port of dragged node and other nodes' ports
-          const myPorts = getAllPortsWorld(node);
-          let bestPair = null;
-          let bestD = SNAP_RADIUS;
-          for (const mp of myPorts) {
-            const hit = findNearestSnapPort(mp.x, mp.y, nodeId);
-            if (hit && hit.dist < bestD) {
-              bestD = hit.dist;
-              bestPair = { myPort: mp, target: hit };
+            if (Math.abs(other.y - py) < 7) {
+              dy = other.y - primaryOrig.y;
+              py = other.y;
+              drawGuide(Math.min(other.x, px) - 80, other.y, Math.max(other.x, px) + 80, other.y);
             }
           }
 
-          if (bestPair) {
-            activeSnap = bestPair;
-            const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            ring.setAttribute("cx", bestPair.target.port.x);
-            ring.setAttribute("cy", bestPair.target.port.y);
-            ring.setAttribute("r", 12);
-            ring.setAttribute("class", "snap-ring");
-            guidesLayer.appendChild(ring);
-            drawGuide(bestPair.myPort.x, bestPair.myPort.y, bestPair.target.port.x, bestPair.target.port.y);
+          for (const id of selSet) {
+            const n = state.nodes.find(x => x.id === id);
+            const o = origPos.get(id);
+            if (n && o) {
+              n.x = Math.round(o.x + dx);
+              n.y = Math.round(o.y + dy);
+            }
+          }
+
+          // Check elastic stretch/break on docked wires
+          const amberSet = new Set();
+          for (const dw of dockedWires) {
+            if (brokenWireIds.has(dw.wireId)) continue;
+            const n = state.nodes.find(x => x.id === primaryId);
+            const dist = Math.hypot((n.x + dw.portOffset.x) - dw.anchor.x, (n.y + dw.portOffset.y) - dw.anchor.y);
+            if (dist >= STRETCH_BREAK_PX) {
+              brokenWireIds.add(dw.wireId);
+              state.wires = state.wires.filter(w => w.id !== dw.wireId);
+              playTear();
+              showToast("Зв'язок розірвано");
+            } else if (dist >= STRETCH_AMBER_PX) {
+              amberSet.add(dw.wireId);
+            }
+          }
+
+          // Ghost snap preview for single node
+          if (selSet.size === 1) {
+            const n = state.nodes.find(x => x.id === primaryId);
+            const myPorts = getAllPortsWorld(n);
+            let bestPair = null;
+            let bestD = SNAP_RADIUS;
+            for (const mp of myPorts) {
+              const hit = findNearestSnapPort(mp.x, mp.y, selSet);
+              if (hit && hit.dist < bestD) {
+                bestD = hit.dist;
+                bestPair = { myPort: mp, target: hit };
+              }
+            }
+            if (bestPair) {
+              activeSnap = bestPair;
+              const snapKey = `${bestPair.target.node.id}:${bestPair.target.port.id}`;
+              if (snapKey !== lastSnapKey) {
+                playClick(960, 0.02, 0.03);
+                lastSnapKey = snapKey;
+              }
+              const ghost = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+              ghost.setAttribute("cx", bestPair.target.port.x);
+              ghost.setAttribute("cy", bestPair.target.port.y);
+              ghost.setAttribute("r", 10);
+              ghost.setAttribute("class", "snap-ghost");
+              guidesLayer.appendChild(ghost);
+              drawGuide(bestPair.myPort.x, bestPair.myPort.y, bestPair.target.port.x, bestPair.target.port.y);
+            } else {
+              lastSnapKey = "";
+            }
           }
 
           renderNodes();
-          renderWires();
+          renderWires(amberSet, amberSet.size > 0);
         }
 
         function onUp() {
@@ -1046,26 +1590,24 @@
           document.body.classList.remove("is-dragging-node");
           guidesLayer.innerHTML = "";
 
-          if (activeSnap) {
+          if (activeSnap && selSet.size === 1) {
+            const n = state.nodes.find(x => x.id === primaryId);
             const { myPort, target } = activeSnap;
-            const dx = target.port.x - myPort.x;
-            const dy = target.port.y - myPort.y;
-            node.x += dx;
-            node.y += dy;
-
+            n.x += target.port.x - myPort.x;
+            n.y += target.port.y - myPort.y;
             const exists = state.wires.some(w =>
-              (w.fromNode === node.id && w.fromPort === myPort.id && w.toNode === target.node.id && w.toPort === target.port.id) ||
-              (w.toNode === node.id && w.toPort === myPort.id && w.fromNode === target.node.id && w.fromPort === target.port.id)
+              (w.fromNode === n.id && w.fromPort === myPort.id && w.toNode === target.node.id && w.toPort === target.port.id) ||
+              (w.toNode === n.id && w.toPort === myPort.id && w.fromNode === target.node.id && w.fromPort === target.port.id)
             );
             if (!exists) {
               state.wires.push({
                 id: `w${state.nextSeq++}`,
                 fromNode: target.node.id,
                 fromPort: target.port.id,
-                toNode: node.id,
+                toNode: n.id,
                 toPort: myPort.id
               });
-              showToast(`Стиковано: ${target.node.code} → ${node.code}`);
+              playClick(1040, 0.025, 0.04);
             }
           }
           renderAll();
@@ -1075,7 +1617,81 @@
         window.addEventListener("mouseup", onUp);
       }
 
-      // Port-to-port wire drawing with 44px magnetic cyan snap
+      // Wire endpoint drag (elastic stretch: amber >54px, break >76px)
+      function startWireEndpointDrag(wireId, endKey, origPt, anchorPt) {
+        const wire = state.wires.find(w => w.id === wireId);
+        if (!wire) return;
+        pushHistory();
+        document.body.classList.add("is-connecting");
+
+        let snapTarget = null;
+        let lastSnapKey = "";
+        let broken = false;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const exclude = new Set([endKey === "from" ? wire.toNode : wire.fromNode]);
+          snapTarget = findNearestSnapPort(cur.x, cur.y, exclude);
+          const endPt = snapTarget ? snapTarget.port : cur;
+
+          const stretchDist = Math.hypot(cur.x - origPt.x, cur.y - origPt.y);
+          broken = !snapTarget && stretchDist >= STRETCH_BREAK_PX;
+          const isAmber = !snapTarget && stretchDist >= STRETCH_AMBER_PX;
+
+          guidesLayer.innerHTML = "";
+          if (!broken) {
+            const preview = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            preview.setAttribute("points", orthogonalPoints(anchorPt, endPt));
+            preview.setAttribute("class", isAmber ? "wire-poly stretch-amber" : "align-guide");
+            guidesLayer.appendChild(preview);
+          }
+
+          if (snapTarget) {
+            const k = `${snapTarget.node.id}:${snapTarget.port.id}`;
+            if (k !== lastSnapKey) {
+              playClick(940, 0.02, 0.03);
+              lastSnapKey = k;
+            }
+            const ghost = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            ghost.setAttribute("cx", snapTarget.port.x);
+            ghost.setAttribute("cy", snapTarget.port.y);
+            ghost.setAttribute("r", 10);
+            ghost.setAttribute("class", "snap-ghost");
+            guidesLayer.appendChild(ghost);
+          } else {
+            lastSnapKey = "";
+          }
+        }
+
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          document.body.classList.remove("is-connecting");
+          guidesLayer.innerHTML = "";
+
+          if (broken) {
+            state.wires = state.wires.filter(w => w.id !== wireId);
+            state.selectedWireId = null;
+            playTear();
+            showToast("Зв'язок розірвано");
+          } else if (snapTarget) {
+            if (endKey === "from") {
+              wire.fromNode = snapTarget.node.id;
+              wire.fromPort = snapTarget.port.id;
+            } else {
+              wire.toNode = snapTarget.node.id;
+              wire.toPort = snapTarget.port.id;
+            }
+            playClick(1040, 0.025, 0.04);
+          }
+          renderAll();
+        }
+
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Port-to-port wire drawing with ghost snap & audio click
       function startPortConnect(fromNodeId, fromPortId) {
         const fromNode = state.nodes.find(n => n.id === fromNodeId);
         if (!fromNode) return;
@@ -1083,25 +1699,33 @@
         document.body.classList.add("is-connecting");
 
         let snapTarget = null;
+        let lastSnapKey = "";
 
         function onMove(e) {
           const cur = screenToWorld(e.clientX, e.clientY);
-          snapTarget = findNearestSnapPort(cur.x, cur.y, fromNodeId);
+          snapTarget = findNearestSnapPort(cur.x, cur.y, new Set([fromNodeId]));
           const endPt = snapTarget ? snapTarget.port : cur;
 
           guidesLayer.innerHTML = "";
-          const preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          preview.setAttribute("d", orthogonalPath(pStart, endPt));
+          const preview = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+          preview.setAttribute("points", orthogonalPoints(pStart, endPt));
           preview.setAttribute("class", "align-guide");
           guidesLayer.appendChild(preview);
 
           if (snapTarget) {
-            const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            ring.setAttribute("cx", snapTarget.port.x);
-            ring.setAttribute("cy", snapTarget.port.y);
-            ring.setAttribute("r", 12);
-            ring.setAttribute("class", "snap-ring");
-            guidesLayer.appendChild(ring);
+            const k = `${snapTarget.node.id}:${snapTarget.port.id}`;
+            if (k !== lastSnapKey) {
+              playClick(940, 0.02, 0.03);
+              lastSnapKey = k;
+            }
+            const ghost = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            ghost.setAttribute("cx", snapTarget.port.x);
+            ghost.setAttribute("cy", snapTarget.port.y);
+            ghost.setAttribute("r", 10);
+            ghost.setAttribute("class", "snap-ghost");
+            guidesLayer.appendChild(ghost);
+          } else {
+            lastSnapKey = "";
           }
         }
 
@@ -1120,6 +1744,7 @@
               toNode: snapTarget.node.id,
               toPort: snapTarget.port.id
             });
+            playClick(1040, 0.025, 0.04);
             renderAll();
           }
         }
@@ -1128,28 +1753,239 @@
         window.addEventListener("mouseup", onUp);
       }
 
-      function drawGuide(x1, y1, x2, y2) {
-        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        l.setAttribute("x1", x1);
-        l.setAttribute("y1", y1);
-        l.setAttribute("x2", x2);
-        l.setAttribute("y2", y2);
-        l.setAttribute("class", "align-guide");
-        guidesLayer.appendChild(l);
+      // Direct Label Drag
+      function startLabelDrag(nodeId, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        const spec = CATALOG_MAP[node.type];
+        const box = getNodeBox(node);
+        const startWorld = screenToWorld(startEvt.clientX, startEvt.clientY);
+        const origDx = node.labelDx !== undefined ? node.labelDx : (spec.isBusbar ? (-box.w / 2 + 8) : (box.w / 2 + 8));
+        const origDy = node.labelDy !== undefined ? node.labelDy : (spec.isBusbar ? -10 : -4);
+        let moved = false;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const dx = cur.x - startWorld.x;
+          const dy = cur.y - startWorld.y;
+          if (!moved && Math.hypot(dx, dy) > 2) {
+            pushHistory();
+            moved = true;
+          }
+          node.labelDx = Math.round(origDx + dx);
+          node.labelDy = Math.round(origDy + dy);
+          renderNodes();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
       }
 
-      // Pan & Zoom on canvas
+      // Arrow Tip Stretch (24-280px)
+      function startArrowStretch(nodeId, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        pushHistory();
+        const startWorld = screenToWorld(startEvt.clientX, startEvt.clientY);
+        const origLen = node.arrowLen || 52;
+        const rad = ((node.rot || 0) * Math.PI) / 180;
+        const dirX = -Math.sin(rad), dirY = Math.cos(rad);
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const proj = (cur.x - startWorld.x) * dirX + (cur.y - startWorld.y) * dirY;
+          node.arrowLen = Math.min(280, Math.max(24, Math.round(origLen + proj)));
+          renderNodes();
+          renderWires();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Busbar Left/Right Edge Stretch
+      function startBusbarStretch(nodeId, side, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        pushHistory();
+        const startWorld = screenToWorld(startEvt.clientX, startEvt.clientY);
+        const origW = node.busW || 280;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const delta = (cur.x - startWorld.x) * side * 2;
+          node.busW = Math.min(720, Math.max(120, Math.round(origW + delta)));
+          renderNodes();
+          renderWires();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Free Line Endpoint Drag (1° step, Shift 15°, snap+click at 0/90/180/270)
+      function startFreeLineEndpointDrag(nodeId, key, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        pushHistory();
+        if (!node.p1) node.p1 = { x: -45, y: 0 };
+        if (!node.p2) node.p2 = { x: 45, y: 0 };
+        const otherKey = key === "p1" ? "p2" : "p1";
+        let lastCardinal = null;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const anchor = node[otherKey];
+          const dx = cur.x - node.x - anchor.x;
+          const dy = cur.y - node.y - anchor.y;
+          const len = Math.max(16, Math.hypot(dx, dy));
+          let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+          deg = e.shiftKey ? Math.round(deg / 15) * 15 : Math.round(deg);
+
+          // Snap + click at 0/90/180/270
+          const cardinals = [0, 90, 180, -180, -90, 270];
+          let snappedCardinal = null;
+          for (const c of cardinals) {
+            if (Math.abs(deg - c) <= 3) {
+              deg = c;
+              snappedCardinal = ((c % 360) + 360) % 360;
+              break;
+            }
+          }
+          if (snappedCardinal !== null && snappedCardinal !== lastCardinal) {
+            playClick(1020, 0.018, 0.03);
+          }
+          lastCardinal = snappedCardinal;
+
+          const rad = (deg * Math.PI) / 180;
+          node[key] = {
+            x: Math.round(anchor.x + len * Math.cos(rad)),
+            y: Math.round(anchor.y + len * Math.sin(rad))
+          };
+          renderNodes();
+          renderWires();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Proportional Scale Handle
+      function startNodeScale(nodeId, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        pushHistory();
+        const startWorld = screenToWorld(startEvt.clientX, startEvt.clientY);
+        const startDist = Math.max(12, Math.hypot(startWorld.x - node.x, startWorld.y - node.y));
+        const origScale = node.scale || 1;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const curDist = Math.hypot(cur.x - node.x, cur.y - node.y);
+          node.scale = Math.min(2.4, Math.max(0.6, +(origScale * (curDist / startDist)).toFixed(2)));
+          renderNodes();
+          renderWires();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Top Rotation Handle
+      function startNodeRotate(nodeId, startEvt) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        pushHistory();
+        let lastCard = null;
+
+        function onMove(e) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          let deg = (Math.atan2(cur.y - node.y, cur.x - node.x) * 180) / Math.PI + 90;
+          deg = e.shiftKey ? Math.round(deg / 15) * 15 : Math.round(deg);
+          deg = ((deg % 360) + 360) % 360;
+          for (const c of [0, 90, 180, 270]) {
+            if (Math.abs(deg - c) <= 4) {
+              deg = c;
+              if (lastCard !== c) playClick(980, 0.018, 0.03);
+              lastCard = c;
+              break;
+            }
+          }
+          node.rot = deg;
+          renderNodes();
+          renderWires();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveDiagramToStorage();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      }
+
+      // Canvas Pan OR Shift+Drag Marquee Selection
       svgEl.addEventListener("mousedown", (e) => {
         if (e.target !== svgEl && e.target.id !== "canvasBg") return;
-        state.selectedNodeId = null;
+        if (e.shiftKey) {
+          const rect = svgEl.getBoundingClientRect();
+          const startSX = e.clientX - rect.left;
+          const startSY = e.clientY - rect.top;
+          const startW = screenToWorld(e.clientX, e.clientY);
+          marqueeRect.classList.remove("hidden");
+
+          function onMove(ev) {
+            const curSX = ev.clientX - rect.left;
+            const curSY = ev.clientY - rect.top;
+            marqueeRect.setAttribute("x", Math.min(startSX, curSX));
+            marqueeRect.setAttribute("y", Math.min(startSY, curSY));
+            marqueeRect.setAttribute("width", Math.abs(curSX - startSX));
+            marqueeRect.setAttribute("height", Math.abs(curSY - startSY));
+          }
+          function onUp(ev) {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            marqueeRect.classList.add("hidden");
+            const endW = screenToWorld(ev.clientX, ev.clientY);
+            const minX = Math.min(startW.x, endW.x), maxX = Math.max(startW.x, endW.x);
+            const minY = Math.min(startW.y, endW.y), maxY = Math.max(startW.y, endW.y);
+            state.selectedNodeIds = state.nodes
+              .filter(n => n.x >= minX && n.x <= maxX && n.y >= minY && n.y <= maxY)
+              .map(n => n.id);
+            state.selectedWireId = null;
+            renderAll();
+          }
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+          return;
+        }
+
+        state.selectedNodeIds = [];
         state.selectedWireId = null;
         renderAll();
 
-        const startX = e.clientX;
-        const startY = e.clientY;
-        const origPanX = state.panX;
-        const origPanY = state.panY;
-
+        const startX = e.clientX, startY = e.clientY;
+        const origPanX = state.panX, origPanY = state.panY;
         function onMove(ev) {
           state.panX = origPanX + (ev.clientX - startX);
           state.panY = origPanY + (ev.clientY - startY);
@@ -1166,7 +2002,7 @@
       svgEl.addEventListener("wheel", (e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.1 : 0.9;
-        const newZoom = Math.min(2.2, Math.max(0.4, state.zoom * factor));
+        const newZoom = Math.min(2.4, Math.max(0.35, state.zoom * factor));
         const rect = svgEl.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
@@ -1177,47 +2013,54 @@
       }, { passive: false });
 
       document.getElementById("btnZoomIn").addEventListener("click", () => {
-        state.zoom = Math.min(2.2, +(state.zoom + 0.15).toFixed(2));
+        state.zoom = Math.min(2.4, +(state.zoom + 0.15).toFixed(2));
         applyViewport();
       });
       document.getElementById("btnZoomOut").addEventListener("click", () => {
-        state.zoom = Math.max(0.4, +(state.zoom - 0.15).toFixed(2));
+        state.zoom = Math.max(0.35, +(state.zoom - 0.15).toFixed(2));
         applyViewport();
       });
+      btnZoomFit.addEventListener("click", fitView);
 
-      // Add Node from Palette
+      // Add node
       function addNode(type, worldX, worldY) {
         const spec = CATALOG_MAP[type];
         if (!spec) return;
         pushHistory();
+        const usedCodes = new Set(state.nodes.map(n => n.code));
         const idx = state.nextSeq++;
+        let code = spec.defaultCode;
+        if (usedCodes.has(code)) code = nextAutoCode(code, usedCodes);
         const node = {
           id: `n${idx}`,
           type,
-          code: `${spec.defaultCode}${idx}`,
-          label: spec.name,
-          rating: spec.defaultRating,
-          poles: spec.defaultPoles,
-          note: spec.defaultNote,
+          code,
+          label: spec.defaultLabel,
           x: Math.round(worldX),
-          y: Math.round(worldY)
+          y: Math.round(worldY),
+          scale: 1,
+          rot: 0
         };
+        if (spec.isBusbar) node.busW = 280;
+        if (spec.isArrow) node.arrowLen = 52;
+        if (spec.isFreeLine) { node.p1 = { x: -45, y: 0 }; node.p2 = { x: 45, y: 0 }; }
         state.nodes.push(node);
-        state.selectedNodeId = node.id;
+        state.selectedNodeIds = [node.id];
         state.selectedWireId = null;
+        playClick(900);
         renderAll();
       }
 
-      // Render Palette
+      // Render Palette (2 columns)
       function renderCategories() {
         categoryPills.innerHTML = "";
         for (const cat of CATEGORIES) {
           const btn = document.createElement("button");
           const active = cat === activeCategory;
-          btn.className = `px-2 py-0.5 rounded-full text-[11px] font-medium transition ${
+          btn.className = `px-2 py-0.5 rounded text-[10px] font-medium transition ${
             active
-              ? "bg-teal-600 text-white"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              ? "bg-[#18181b] text-white"
+              : "bg-[#fafafa] text-[#52525b] border border-[#e4e4e7] hover:text-[#18181b]"
           }`;
           btn.textContent = cat;
           btn.addEventListener("click", () => {
@@ -1233,25 +2076,22 @@
         const q = searchQuery.trim().toLowerCase();
         const items = CATALOG.filter(c => {
           const catOk = activeCategory === "Усі" || c.category === activeCategory;
-          const qOk = !q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q);
+          const qOk = !q || c.name.toLowerCase().includes(q) || c.defaultCode.toLowerCase().includes(q);
           return catOk && qOk;
         });
 
         paletteList.innerHTML = "";
         for (const item of items) {
           const card = document.createElement("div");
-          card.className = "flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 bg-white hover:border-teal-500 hover:bg-teal-50/30 cursor-pointer transition group";
+          card.className = "flex flex-col items-center p-2 rounded-lg border border-[#e4e4e7] bg-white hover:border-[#2563eb] cursor-pointer transition text-center";
           card.draggable = true;
           card.innerHTML = `
-            <div class="w-11 h-10 rounded bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 group-hover:bg-white">
-              <svg viewBox="${-item.w/2} ${-item.h/2} ${item.w} ${item.h}" class="w-9 h-8 overflow-visible">
+            <div class="w-full h-14 rounded bg-[#fafafa] border border-[#e4e4e7] flex items-center justify-center mb-1.5">
+              <svg viewBox="${-item.w / 2} ${-item.h / 2} ${item.w} ${item.h}" class="w-16 h-12 overflow-visible">
                 ${item.svg()}
               </svg>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-semibold text-slate-800 truncate">${item.name}</div>
-              <div class="text-[11px] text-slate-500 truncate">${item.desc}</div>
-            </div>
+            <div class="text-[11px] font-medium text-[#18181b] leading-tight line-clamp-2">${item.name}</div>
           `;
           card.addEventListener("click", () => {
             const rect = svgEl.getBoundingClientRect();
@@ -1259,9 +2099,7 @@
             const offset = (state.nodes.length % 5) * 18;
             addNode(item.type, center.x + offset, center.y + offset);
           });
-          card.addEventListener("dragstart", (e) => {
-            e.dataTransfer.setData("text/plain", item.type);
-          });
+          card.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.type));
           paletteList.appendChild(card);
         }
       }
@@ -1271,7 +2109,6 @@
         renderPalette();
       });
 
-      // Drag & Drop onto canvas
       svgEl.addEventListener("dragover", (e) => e.preventDefault());
       svgEl.addEventListener("drop", (e) => {
         e.preventDefault();
@@ -1283,59 +2120,219 @@
 
       // Keyboard shortcuts
       window.addEventListener("keydown", (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-          if (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
-            e.preventDefault();
-            undo();
-          }
+          e.preventDefault();
+          undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+          e.preventDefault();
+          duplicateSelected();
         } else if (e.key === "Delete" || e.key === "Backspace") {
-          if (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
-            deleteSelected();
-          }
+          e.preventDefault();
+          deleteSelected();
         }
       });
 
       document.getElementById("btnUndo").addEventListener("click", undo);
-      document.getElementById("btnPreset").addEventListener("click", () => {
-        loadPresetTP1(true);
-        showToast("Завантажено шаблон ТП-1");
-      });
       document.getElementById("btnClear").addEventListener("click", () => {
         pushHistory();
         state.nodes = [];
         state.wires = [];
-        state.selectedNodeId = null;
+        state.selectedNodeIds = [];
         state.selectedWireId = null;
         renderAll();
         showToast("Полотно очищено");
       });
 
-      // Build clean standalone SVG string for export / PNG rasterization
+      // Templates (ТП-1, Квартира 220 В, Будинок 380 В + АВР, СЕС / PV 5 кВт)
+      function loadTemplate(key, recordHistory = true) {
+        if (recordHistory) pushHistory();
+        const cx = 440;
+        if (key === "tp1") {
+          state.nodes = [
+            { id: "n1", type: "bus_in", code: "ЗШ-0,4", label: "0,4 кВ / 3L+N+PE", x: cx, y: 60 },
+            { id: "n2", type: "qf", code: "QF1", label: "100 А / 3P C", x: cx, y: 145 },
+            { id: "n3", type: "ct", code: "ТА", label: "100/5 А / 0.5S", x: cx, y: 230 },
+            { id: "n4", type: "meter", code: "Wh1", label: "3×230/400В", x: cx, y: 315 },
+            { id: "n5", type: "busbar", code: "ШР-1", label: "250 А / Cu 40×5", x: cx, y: 390, busW: 280 },
+            { id: "n6", type: "qf", code: "QF2", label: "32 А / 3P C", x: cx - 98, y: 475 },
+            { id: "n7", type: "qf", code: "QF3", label: "25 А / 3P C", x: cx, y: 475 },
+            { id: "n8", type: "qf", code: "QF4", label: "16 А / 1P B", x: cx + 98, y: 475 },
+            { id: "n9", type: "load", code: "L1", label: "15 кВт / ВВГнг 5×6", x: cx - 98, y: 560, arrowLen: 52 },
+            { id: "n10", type: "load", code: "L2", label: "11 кВт / ВВГнг 5×4", x: cx, y: 560, arrowLen: 52 },
+            { id: "n11", type: "load", code: "L3", label: "3,5 кВт / Освітлення", x: cx + 98, y: 560, arrowLen: 52 }
+          ];
+          state.wires = [
+            { id: "w1", fromNode: "n1", fromPort: "bottom", toNode: "n2", toPort: "top" },
+            { id: "w2", fromNode: "n2", fromPort: "bottom", toNode: "n3", toPort: "top" },
+            { id: "w3", fromNode: "n3", fromPort: "bottom", toNode: "n4", toPort: "top" },
+            { id: "w4", fromNode: "n4", fromPort: "bottom", toNode: "n5", toPort: "top" },
+            { id: "w5", fromNode: "n5", fromPort: "b1", toNode: "n6", toPort: "top" },
+            { id: "w6", fromNode: "n5", fromPort: "b2", toNode: "n7", toPort: "top" },
+            { id: "w7", fromNode: "n5", fromPort: "b3", toNode: "n8", toPort: "top" },
+            { id: "w8", fromNode: "n6", fromPort: "bottom", toNode: "n9", toPort: "top" },
+            { id: "w9", fromNode: "n7", fromPort: "bottom", toNode: "n10", toPort: "top" },
+            { id: "w10", fromNode: "n8", fromPort: "bottom", toNode: "n11", toPort: "top" }
+          ];
+          state.nextSeq = 12;
+        } else if (key === "apt220") {
+          state.nodes = [
+            { id: "n1", type: "lep", code: "W0", label: "230 В / ВВГнг 3×6", x: cx, y: 60 },
+            { id: "n2", type: "qf", code: "QF1", label: "40 А / 2P C", x: cx, y: 140 },
+            { id: "n3", type: "kv", code: "KV1", label: "170–260 В", x: cx, y: 220 },
+            { id: "n4", type: "busbar", code: "ШР", label: "63 А / 230 В", x: cx, y: 295, busW: 280 },
+            { id: "n5", type: "qfd", code: "QFD1", label: "16 А / 30 мА", x: cx - 98, y: 380 },
+            { id: "n6", type: "qf", code: "QF2", label: "16 А / 1P C", x: cx, y: 380 },
+            { id: "n7", type: "qf", code: "QF3", label: "10 А / 1P B", x: cx + 98, y: 380 },
+            { id: "n8", type: "heater", code: "EK1", label: "2,2 кВт / Бойлер", x: cx - 98, y: 465 },
+            { id: "n9", type: "socket", code: "XS1", label: "3,5 кВт / Розетки", x: cx, y: 465 },
+            { id: "n10", type: "light", code: "EL1", label: "0,6 кВт / Освітлення", x: cx + 98, y: 465 }
+          ];
+          state.wires = [
+            { id: "w1", fromNode: "n1", fromPort: "bottom", toNode: "n2", toPort: "top" },
+            { id: "w2", fromNode: "n2", fromPort: "bottom", toNode: "n3", toPort: "top" },
+            { id: "w3", fromNode: "n3", fromPort: "bottom", toNode: "n4", toPort: "top" },
+            { id: "w4", fromNode: "n4", fromPort: "b1", toNode: "n5", toPort: "top" },
+            { id: "w5", fromNode: "n4", fromPort: "b2", toNode: "n6", toPort: "top" },
+            { id: "w6", fromNode: "n4", fromPort: "b3", toNode: "n7", toPort: "top" },
+            { id: "w7", fromNode: "n5", fromPort: "bottom", toNode: "n8", toPort: "top" },
+            { id: "w8", fromNode: "n6", fromPort: "bottom", toNode: "n9", toPort: "top" },
+            { id: "w9", fromNode: "n7", fromPort: "bottom", toNode: "n10", toPort: "top" }
+          ];
+          state.nextSeq = 11;
+        } else if (key === "house380") {
+          state.nodes = [
+            { id: "n1", type: "lep", code: "W0", label: "380 В / СІП 4×16", x: cx - 70, y: 60 },
+            { id: "n2", type: "gen", code: "G1", label: "10 кВт / 3~", x: cx + 70, y: 60 },
+            { id: "n3", type: "avr", code: "АВР", label: "63 А / I-0-II", x: cx, y: 155 },
+            { id: "n4", type: "fv", code: "FV1", label: "T1+T2 / 275 В", x: cx, y: 240 },
+            { id: "n5", type: "busbar", code: "ШР-1", label: "100 А / 3L+N+PE", x: cx, y: 315, busW: 280 },
+            { id: "n6", type: "qf", code: "QF1", label: "25 А / 3P C", x: cx - 98, y: 400 },
+            { id: "n7", type: "rcd", code: "QFD1", label: "40 А / 30 мА", x: cx, y: 400 },
+            { id: "n8", type: "qf", code: "QF2", label: "16 А / 1P B", x: cx + 98, y: 400 },
+            { id: "n9", type: "motor", code: "M1", label: "4 кВт / Насос", x: cx - 98, y: 485 },
+            { id: "n10", type: "heater", code: "EK1", label: "6 кВт / Котел", x: cx, y: 485 },
+            { id: "n11", type: "light", code: "EL1", label: "1,2 кВт / Дім", x: cx + 98, y: 485 }
+          ];
+          state.wires = [
+            { id: "w1", fromNode: "n1", fromPort: "bottom", toNode: "n3", toPort: "top1" },
+            { id: "w2", fromNode: "n2", fromPort: "bottom", toNode: "n3", toPort: "top2" },
+            { id: "w3", fromNode: "n3", fromPort: "bottom", toNode: "n4", toPort: "top" },
+            { id: "w4", fromNode: "n4", fromPort: "bottom", toNode: "n5", toPort: "top" },
+            { id: "w5", fromNode: "n5", fromPort: "b1", toNode: "n6", toPort: "top" },
+            { id: "w6", fromNode: "n5", fromPort: "b2", toNode: "n7", toPort: "top" },
+            { id: "w7", fromNode: "n5", fromPort: "b3", toNode: "n8", toPort: "top" },
+            { id: "w8", fromNode: "n6", fromPort: "bottom", toNode: "n9", toPort: "top" },
+            { id: "w9", fromNode: "n7", fromPort: "bottom", toNode: "n10", toPort: "top" },
+            { id: "w10", fromNode: "n8", fromPort: "bottom", toNode: "n11", toPort: "top" }
+          ];
+          state.nextSeq = 12;
+        } else if (key === "pv5") {
+          state.nodes = [
+            { id: "n1", type: "pv", code: "PV1", label: "5 кВт / DC 450 В", x: cx, y: 60 },
+            { id: "n2", type: "fu", code: "FU1", label: "15 А / 1000 В DC", x: cx, y: 145 },
+            { id: "n3", type: "fv", code: "FV1", label: "DC 600 В", x: cx, y: 230 },
+            { id: "n4", type: "ups", code: "INV1", label: "Гібрид 5 кВт", x: cx, y: 315 },
+            { id: "n5", type: "meter", code: "Wh1", label: "Двонаправлений", x: cx, y: 400 },
+            { id: "n6", type: "qf", code: "QF1", label: "32 А / 2P C", x: cx, y: 485 },
+            { id: "n7", type: "load", code: "L1", label: "Навантаження 5 кВт", x: cx, y: 565, arrowLen: 52 }
+          ];
+          state.wires = [
+            { id: "w1", fromNode: "n1", fromPort: "bottom", toNode: "n2", toPort: "top" },
+            { id: "w2", fromNode: "n2", fromPort: "bottom", toNode: "n3", toPort: "top" },
+            { id: "w3", fromNode: "n3", fromPort: "bottom", toNode: "n4", toPort: "top" },
+            { id: "w4", fromNode: "n4", fromPort: "bottom", toNode: "n5", toPort: "top" },
+            { id: "w5", fromNode: "n5", fromPort: "bottom", toNode: "n6", toPort: "top" },
+            { id: "w6", fromNode: "n6", fromPort: "bottom", toNode: "n7", toPort: "top" }
+          ];
+          state.nextSeq = 8;
+        }
+        state.selectedNodeIds = [];
+        state.selectedWireId = null;
+        renderAll();
+        requestAnimationFrame(() => fitView());
+      }
+
+      const templateSelect = document.getElementById("templateSelect");
+      templateSelect.addEventListener("change", () => {
+        if (!templateSelect.value) return;
+        loadTemplate(templateSelect.value, true);
+        showToast("Шаблон завантажено");
+        templateSelect.value = "";
+      });
+
+      // Save / Open JSON project
+      function downloadFile(urlOrBlob, filename) {
+        const a = document.createElement("a");
+        const href = urlOrBlob instanceof Blob ? URL.createObjectURL(urlOrBlob) : urlOrBlob;
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (urlOrBlob instanceof Blob) setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }
+
+      document.getElementById("btnSaveJson").addEventListener("click", () => {
+        const data = JSON.stringify({ version: 3, nodes: state.nodes, wires: state.wires, nextSeq: state.nextSeq }, null, 2);
+        downloadFile(new Blob([data], { type: "application/json" }), "kenselia-electro-project.json");
+        showToast("Проєкт збережено (.json)");
+      });
+
+      const fileJsonInput = document.getElementById("fileJsonInput");
+      document.getElementById("btnOpenJson").addEventListener("click", () => fileJsonInput.click());
+      fileJsonInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.wires)) throw new Error("Невірний формат");
+            pushHistory();
+            state.nodes = parsed.nodes;
+            state.wires = parsed.wires;
+            state.nextSeq = parsed.nextSeq || 20;
+            state.selectedNodeIds = [];
+            state.selectedWireId = null;
+            renderAll();
+            requestAnimationFrame(() => fitView());
+            showToast("Проєкт відкрито");
+          } catch {
+            showToast("Помилка читання JSON");
+          }
+          fileJsonInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // SVG / PNG / PDF Export
       function buildExportSvgData() {
         if (!state.nodes.length) return null;
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         for (const n of state.nodes) {
-          const spec = CATALOG_MAP[n.type];
-          minX = Math.min(minX, n.x - spec.w / 2 - 20);
-          minY = Math.min(minY, n.y - spec.h / 2 - 20);
-          maxX = Math.max(maxX, n.x + spec.w / 2 + 120);
-          maxY = Math.max(maxY, n.y + spec.h / 2 + 24);
+          const box = getNodeBox(n);
+          minX = Math.min(minX, n.x - box.w / 2 - 24);
+          minY = Math.min(minY, n.y - box.h / 2 - 24);
+          maxX = Math.max(maxX, n.x + box.w / 2 + 120);
+          maxY = Math.max(maxY, n.y + box.h / 2 + 28);
         }
-        const width = Math.max(300, Math.ceil(maxX - minX));
-        const height = Math.max(200, Math.ceil(maxY - minY));
+        const width = Math.max(320, Math.ceil(maxX - minX));
+        const height = Math.max(220, Math.ceil(maxY - minY));
 
         const cloneVp = viewportEl.cloneNode(true);
         cloneVp.removeAttribute("transform");
-        cloneVp.querySelectorAll(".port-dot, .node-hit").forEach(el => el.remove());
+        cloneVp.querySelectorAll(".port-dot, .node-hit, .cad-handle").forEach(el => el.remove());
         cloneVp.querySelector("#guidesLayer")?.remove();
 
         const svgStr = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${minX} ${minY} ${width} ${height}">
   <style>
-    .iec-stroke { stroke: #0f172a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-    .iec-thin { stroke: #0f172a; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-    .iec-fill { fill: #0f172a; }
-    .wire-path { fill: none; stroke: #1e293b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .iec-stroke { stroke: #18181b; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .iec-thin { stroke: #18181b; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .iec-fill { fill: #18181b; }
+    .wire-poly { fill: none; stroke: #18181b; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   </style>
   <rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="#ffffff"/>
   ${cloneVp.innerHTML}
@@ -1371,20 +2368,9 @@
         });
       }
 
-      function downloadFile(urlOrBlob, filename) {
-        const a = document.createElement("a");
-        const href = urlOrBlob instanceof Blob ? URL.createObjectURL(urlOrBlob) : urlOrBlob;
-        a.href = href;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        if (urlOrBlob instanceof Blob) setTimeout(() => URL.revokeObjectURL(href), 1000);
-      }
-
       document.getElementById("btnExportSvg").addEventListener("click", () => {
         const exp = buildExportSvgData();
-        if (!exp) return showToast("Додайте елементи на схему");
+        if (!exp) return showToast("Схема порожня");
         downloadFile(new Blob([exp.svgStr], { type: "image/svg+xml;charset=utf-8" }), "kenselia-electro-iec.svg");
         showToast("Експортовано SVG");
       });
@@ -1399,22 +2385,51 @@
         }
       });
 
-      function buildSpecRows(nodes) {
-        return nodes.map((n, i) => [
-          i + 1,
-          n.code || "",
-          n.label || "",
-          n.rating || "",
-          n.poles || "",
-          n.note || ""
+      document.getElementById("btnExportPdf").addEventListener("click", () => {
+        const exp = buildExportSvgData();
+        if (!exp) return showToast("Схема порожня");
+        const today = new Date().toLocaleDateString("uk-UA");
+        const printSheet = document.getElementById("printSheet");
+        printSheet.innerHTML = `
+          <div style="border:1.5px solid #18181b; padding:12px; height:186mm; display:flex; flex-direction:column; justify-content:space-between; font-family:Inter,sans-serif;">
+            <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+              ${exp.svgStr.replace('<svg ', '<svg style="max-width:100%;max-height:100%;width:auto;height:auto;" ')}
+            </div>
+            <div style="border-top:1.5px solid #18181b; padding-top:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+              <div><strong>Kenselia Electro CAD</strong> — Однолінійна схема IEC 60617</div>
+              <div>Елементів: <strong>${state.nodes.length}</strong> &nbsp;|&nbsp; Дата: <strong>${today}</strong> &nbsp;|&nbsp; Формат А4</div>
+            </div>
+          </div>
+        `;
+        window.print();
+      });
+
+      // Smart Grouped Specification: Поз. / Тип елемента / Характеристика / К-ть / Позначення
+      function buildGroupedSpecRows(nodes) {
+        const groups = new Map();
+        for (const n of nodes) {
+          const specName = CATALOG_MAP[n.type]?.name || n.type;
+          const charac = String(n.label || "").replace(/\s*\n\s*/g, " / ").trim();
+          const key = `${specName}|||${charac}`;
+          if (!groups.has(key)) {
+            groups.set(key, { typeName: specName, charac, count: 0, codes: [] });
+          }
+          const g = groups.get(key);
+          g.count += 1;
+          if (n.code) g.codes.push(n.code);
+        }
+        let pos = 1;
+        return Array.from(groups.values()).map(g => [
+          pos++,
+          g.typeName,
+          g.charac,
+          g.count,
+          g.codes.join(", ")
         ]);
       }
 
       async function writeExcelTable(rows) {
-        if (!window.Excel) {
-          showToast("Excel API недоступний");
-          return;
-        }
+        if (!window.Excel) return showToast("Excel API недоступний");
         try {
           await Excel.run(async (context) => {
             const sheet = context.workbook.worksheets.getActiveWorksheet();
@@ -1423,7 +2438,7 @@
             range.values = data;
 
             const headerRange = sheet.getRangeByIndexes(0, 0, 1, TABLE_HEADERS.length);
-            headerRange.format.fill.color = "#0D9488";
+            headerRange.format.fill.color = "#18181B";
             headerRange.format.font.color = "#FFFFFF";
             headerRange.format.font.bold = true;
 
@@ -1441,16 +2456,13 @@
       }
 
       async function insertExcelPng(base64) {
-        if (!window.Excel) {
-          showToast("Excel API недоступний");
-          return;
-        }
+        if (!window.Excel) return showToast("Excel API недоступний");
         try {
           await Excel.run(async (context) => {
             const sheet = context.workbook.worksheets.getActiveWorksheet();
             const imgShape = sheet.shapes.addImage(base64);
             imgShape.name = "KenseliaElectroDiagram";
-            imgShape.left = 360;
+            imgShape.left = 380;
             imgShape.top = 15;
             await context.sync();
           });
@@ -1468,51 +2480,46 @@
         return false;
       }
 
-      // Excel: Spec Table
       document.getElementById("btnToExcel").addEventListener("click", async () => {
         if (!state.nodes.length) return showToast("Схема порожня");
-        const rows = buildSpecRows(state.nodes);
+        const rows = buildGroupedSpecRows(state.nodes);
 
         if (isDialogMode && sendToParentDialog({ action: "writeTable", rows })) {
-          showToast("Таблицю надіслано в Excel");
+          showToast("Специфікацію надіслано в Excel");
           return;
         }
-
         if (isExcelHost && window.Excel) {
           await writeExcelTable(rows);
         } else {
           const tsv = [TABLE_HEADERS, ...rows].map(r => r.join("\t")).join("\n");
           try {
             await navigator.clipboard.writeText(tsv);
-            showToast("Таблицю (TSV) скопійовано в буфер обміну");
+            showToast("Специфікацію (TSV) скопійовано в буфер");
           } catch {
-            showToast("Відкрийте в Excel або скопіюйте вручну");
+            showToast("Не вдалося скопіювати в буфер");
           }
         }
       });
 
-      // Excel: Insert 2x PNG Image
       document.getElementById("btnInsertImage").addEventListener("click", async () => {
         try {
           const { dataUrl, base64 } = await renderPngBase64(2);
-
           if (isDialogMode && sendToParentDialog({ action: "insertPng", base64 })) {
             showToast("Схему надіслано в Excel");
             return;
           }
-
           if (isExcelHost && window.Excel) {
             await insertExcelPng(base64);
           } else {
             downloadFile(dataUrl, "kenselia-electro-sheet-2x.png");
-            showToast("Поза Excel: PNG завантажено");
+            showToast("PNG збережено");
           }
         } catch (err) {
           showToast("Помилка вставки схеми: " + (err.message || err));
         }
       });
 
-      // Taskpane mode: narrow Excel sidebar launch view
+      // Excel Taskpane mode
       function enterTaskpaneMode() {
         isTaskpaneMode = true;
         editorShell.classList.add("hidden");
@@ -1522,25 +2529,19 @@
 
       document.getElementById("btnOpenFullscreen").addEventListener("click", () => {
         if (!window.Office || !Office.context || !Office.context.ui) {
-          showToast("Office Dialog API недоступний");
-          return;
+          return showToast("Office Dialog API недоступний");
         }
         Office.context.ui.displayDialogAsync(
           DIALOG_URL,
           { height: 90, width: 90, displayInIframe: true },
           (asyncResult) => {
             if (asyncResult.status === Office.AsyncResultStatus.Failed) {
-              showToast("Помилка відкриття вікна: " + asyncResult.error.message);
-              return;
+              return showToast("Помилка відкриття: " + asyncResult.error.message);
             }
             activeDialog = asyncResult.value;
             activeDialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
               let msg;
-              try {
-                msg = JSON.parse(arg.message);
-              } catch {
-                return;
-              }
+              try { msg = JSON.parse(arg.message); } catch { return; }
               if (msg.action === "writeTable" && Array.isArray(msg.rows)) {
                 await writeExcelTable(msg.rows);
               } else if (msg.action === "insertPng" && msg.base64) {
@@ -1560,7 +2561,7 @@
         const saved = loadDiagramFromStorage();
         const nodes = saved ? saved.nodes : state.nodes;
         if (!nodes.length) return showToast("Схема порожня");
-        await writeExcelTable(buildSpecRows(nodes));
+        await writeExcelTable(buildGroupedSpecRows(nodes));
       });
 
       document.getElementById("btnTaskpaneImage").addEventListener("click", async () => {
@@ -1582,24 +2583,19 @@
       });
 
       window.addEventListener("storage", (e) => {
-        if (e.key === STORAGE_KEY) {
-          refreshTaskpaneStatus();
-        }
+        if (e.key === STORAGE_KEY) refreshTaskpaneStatus();
       });
 
       window.addEventListener("resize", () => {
-        if (!isTaskpaneMode) {
-          fitView();
-        }
+        if (!isTaskpaneMode) fitView();
       });
 
-      // Office.js initialization with graceful fallback
       function initApp() {
         renderCategories();
         renderPalette();
 
         if (isDialogMode) {
-          document.getElementById("btnPreset").classList.add("hidden");
+          hostBadge.textContent = "Excel Діалог";
         }
 
         const saved = loadDiagramFromStorage();
@@ -1609,11 +2605,10 @@
           state.wires = saved.wires;
           state.nextSeq = saved.nextSeq || state.nextSeq;
           renderAll();
+          requestAnimationFrame(() => fitView());
         } else {
-          loadPresetTP1(false);
+          loadTemplate("tp1", false);
         }
-
-        requestAnimationFrame(() => fitView());
 
         if (window.Office && typeof Office.onReady === "function") {
           Office.onReady((info) => {
@@ -1621,7 +2616,7 @@
               isExcelHost = true;
               if (isDialogMode) {
                 hostBadge.textContent = "Excel Діалог";
-                hostBadge.className = "text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shrink-0 whitespace-nowrap";
+                hostBadge.className = "text-[10px] font-medium px-2 py-0.5 rounded border border-[#2563eb] bg-white text-[#2563eb] whitespace-nowrap";
               } else {
                 enterTaskpaneMode();
               }
